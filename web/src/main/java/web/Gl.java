@@ -1,22 +1,22 @@
 package web;
 
 import java.nio.Buffer;
+import java.util.ArrayList;
+import java.util.List;
 import javax.microedition.khronos.opengles.GL10;
 
 /**
  * OpenGL ES 1 for the game, on WebGL. Everything in the game is a textured rectangle, so this keeps the matrix, colour,
- * texture and blend state the game sets, turns each rectangle into four screen corners and hands them over in batches.
+ * picture and blend state the game sets, turns each rectangle into four screen corners and hands them over in batches.
  */
 public final class Gl implements GL10 {
     public static final Gl INSTANCE = new Gl();
 
     private static final int GL_PROJECTION = 5889;
-    private static final int GL_TEXTURE_MIN_FILTER = 10241;
-    private static final int GL_NEAREST = 9728;
     private static final int GL_TRIANGLE_STRIP = 5;
 
     private static final int FLOATS_PER_QUAD = 4 * 8;
-    private static final int BATCH_QUADS = 256;
+    private static final int BATCH_QUADS = 1024;
 
     /** False while the game catches up: it still counts the frame, but nobody will see it. */
     boolean drawing = true;
@@ -37,10 +37,13 @@ public final class Gl implements GL10 {
     private int blendSource = 1;
     private int blendDestination;
     private int texture;
-    private final boolean[] smooth = new boolean[1024];
+    /** For each texture: its left, top, right and bottom edge in the page's one big texture. */
+    private final List<double[]> textures = new ArrayList<>();
 
     private final float[] batch = new float[BATCH_QUADS * FLOATS_PER_QUAD];
     private int batched;
+    private int batchSource;
+    private int batchDestination;
 
     private Gl() {
         for (int i = 0; i < stack.length; i++) {
@@ -83,52 +86,42 @@ public final class Gl implements GL10 {
     void flush() {
         if (batched > 0) {
             if (drawing) {
-                Platform.get().drawQuads(texture, blendSource, blendDestination, batch, batched);
+                Platform.get().drawQuads(batchSource, batchDestination, batch, batched);
             }
             batched = 0;
         }
     }
 
     public int createTexture() {
-        return Platform.get().createTexture();
+        textures.add(null);
+        return textures.size() - 1;
     }
 
-    public void uploadTexture(String image) {
-        Platform.get().uploadTexture(texture, image);
+    public void uploadTexture(String name) {
+        Platform page = Platform.get();
+        textures.set(texture, new double[] {
+            page.picture(name, Platform.LEFT), page.picture(name, Platform.TOP),
+            page.picture(name, Platform.RIGHT), page.picture(name, Platform.BOTTOM),
+        });
     }
 
     @Override
     public void glBindTexture(int target, int id) {
-        if (texture != id) {
-            flush();
-            texture = id;
-        }
+        texture = id;
     }
 
     /**
-     * Only the filter matters; wrapping is always clamped. The game sets "nearest" before it binds the texture it is
-     * about to draw, so it really sets it on the texture drawn before. That quirk is kept: a texture is smooth the
-     * very first time it is drawn and sharp from then on.
+     * Pictures are always drawn with sharp pixels. In the original each one was smoothed the very first time it was
+     * drawn: Render asks for "nearest" before it binds the texture, so it really sets it on the one drawn before.
      */
     @Override
     public void glTexParameterf(int target, int name, float value) {
-        if (name == GL_TEXTURE_MIN_FILTER && texture != 0) {
-            boolean wanted = value != GL_NEAREST;
-            if (smooth[texture] != wanted) {
-                flush();
-                smooth[texture] = wanted;
-                Platform.get().setTextureFilter(texture, wanted);
-            }
-        }
     }
 
     @Override
     public void glBlendFunc(int source, int destination) {
-        if (blendSource != source || blendDestination != destination) {
-            flush();
-            blendSource = source;
-            blendDestination = destination;
-        }
+        blendSource = source;
+        blendDestination = destination;
     }
 
     /** Every drawing in the game is the unit square with the whole texture, drawn as a strip of four corners. */
@@ -140,9 +133,12 @@ public final class Gl implements GL10 {
         if (!drawing) {
             return;
         }
-        if (batched == BATCH_QUADS) {
+        if (batched == BATCH_QUADS || batchSource != blendSource || batchDestination != blendDestination) {
             flush();
+            batchSource = blendSource;
+            batchDestination = blendDestination;
         }
+        double[] edges = textures.get(texture);
         int at = batched * FLOATS_PER_QUAD;
         for (int corner = 0; corner < 4; corner++) {
             int u = corner & 1;
@@ -151,8 +147,8 @@ public final class Gl implements GL10 {
             double y = modelView.b * u + modelView.d * v + modelView.f;
             batch[at++] = (float) (projection.a * x + projection.c * y + projection.e);
             batch[at++] = (float) (projection.b * x + projection.d * y + projection.f);
-            batch[at++] = u;
-            batch[at++] = v;
+            batch[at++] = (float) edges[2 * u];
+            batch[at++] = (float) edges[2 * v + 1];
             batch[at++] = red;
             batch[at++] = green;
             batch[at++] = blue;

@@ -1,0 +1,25 @@
+#!/bin/bash
+# Builds the browser version and runs its tests. Exits non-zero when the build or a test fails.
+#
+# Needs JDK 17, Maven, Node 20 or newer, and playwright-core with Chromium. Those last two are looked for in
+# /var/lib/cchan-agents/browser; set BROWSER_DIR (the folder with node_modules) and CHROMIUM (the program) otherwise.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+echo "== Tests that need no build"
+node --test web/test/unit.test.mjs &
+unit=$!
+
+echo "== Build"
+rm -rf web/target
+mvn -q -B -f web/pom.xml package
+test -s web/target/pixel-starship/js/game.js
+test -s web/target/pixel-starship/index.html
+
+wait "$unit"
+
+echo "== Tests in Chromium"
+# At most three browsers at once: each draws in software and the real-time test needs room.
+node --test --test-concurrency=3 web/test/{play,keyboard,speed,shop,looks,site}.test.mjs
+
+echo "== All passed"

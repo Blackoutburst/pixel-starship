@@ -24,7 +24,10 @@ export async function serve() {
       response.writeHead(404).end();
       return;
     }
-    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    response.writeHead(200, {
+      'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
+      'cache-control': 'max-age=3600',
+    });
     createReadStream(file).pipe(response);
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
@@ -40,53 +43,79 @@ export function launch() {
 }
 
 // Runs in the page before the game: a repeatable Math.random, and animation frames only when the test asks for them.
-function takeOver({ seed, hz }) {
+// On request also another day, and no sound.
+function takeOver({ seed, hz, date, music }) {
+  if (date) {
+    const RealDate = Date;
+    const now = new RealDate(date).getTime();
+    window.Date = class extends RealDate {
+      constructor(...parts) {
+        super(...(parts.length ? parts : [now]));
+      }
+      static now() {
+        return now;
+      }
+    };
+  }
+  if (!music) window.AudioContext = window.webkitAudioContext = undefined;
   let state = seed;
   Math.random = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
   if (!hz) return;
-  // Software rendering is slow, so only the last frame of each runFrames() is really drawn.
-  let drawing = true;
-  const { drawElements } = WebGLRenderingContext.prototype;
-  WebGLRenderingContext.prototype.drawElements = function (...args) {
-    if (drawing) drawElements.apply(this, args);
-  };
+  // Software rendering is slow, so frames are only really drawn when a test wants to look at one.
+  let drawing = false;
+  for (const name of ['clear', 'bufferSubData', 'drawElements']) {
+    const draw = WebGLRenderingContext.prototype[name];
+    WebGLRenderingContext.prototype[name] = function (...args) {
+      if (drawing) draw.apply(this, args);
+    };
+  }
   let callbacks = [];
-  let frames = 0;
+  let time = 0;
   window.requestAnimationFrame = (callback) => callbacks.push(callback);
-  window.runFrames = (count) => {
+  window.setRefreshRate = (rate) => { hz = rate; };
+  window.runFrames = (count, draw = false) => {
     for (let i = 0; i < count; i++) {
-      frames++;
-      drawing = i === count - 1;
+      time += 1000 / hz;
+      drawing = draw && i === count - 1;
       const due = callbacks;
       callbacks = [];
-      for (const callback of due) callback(frames * 1000 / hz);
+      for (const callback of due) callback(time);
     }
   };
 }
 
+const contexts = new Map();
+
 /**
  * @param files the game's saved files, e.g. { score: '0 5000 10 0.0' }
  * @param hz screen refresh rate for virtual time; null for the browser's own animation frames
+ * @param music false leaves the tracks out: decoding them is most of the time a page needs to start
  * @param date what day the page believes it is
  */
-export async function open(browser, url, { files = {}, hz = 60, seed = 1, date = null, context: options = {} } = {}) {
-  const context = await browser.newContext({ viewport: { width: 960, height: 540 }, ...options });
+export async function open(browser, url, { files = {}, hz = 60, seed = 1, date = null, music = false, context: options = {} } = {}) {
+  // Pages with the same options share the browser's cache; only one of them can be open at a time.
+  const key = JSON.stringify(options);
+  if (!contexts.has(key)) {
+    contexts.set(key, await browser.newContext({ viewport: { width: 480, height: 270 }, ...options }));
+  }
+  const context = contexts.get(key);
   const page = await context.newPage();
   const errors = [];
   const requests = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (entry) => {
-    if (entry.type() === 'error') errors.push(entry.text());
+    // On its first start the original logs that its saved files are missing.
+    if (entry.type() === 'error' && !entry.text().includes('FileNotFoundException')) errors.push(entry.text());
   });
   page.on('request', (request) => requests.push(request.url()));
-  if (date) await page.clock.setFixedTime(new Date(date));
-  await page.addInitScript(takeOver, { seed, hz });
+  await page.addInitScript(takeOver, { seed, hz, date, music });
   await page.addInitScript((saved) => {
     if (sessionStorage.filled) return; // keep what the game saved when the page is reloaded
     sessionStorage.filled = 'yes';
+    localStorage.clear();
     for (const [name, content] of Object.entries(saved)) localStorage.setItem(`pixel-starship/${name}`, content);
   }, files);
   await page.goto(url);
@@ -97,6 +126,9 @@ export async function open(browser, url, { files = {}, hz = 60, seed = 1, date =
   return new Game(page, context, hz, errors, requests);
 }
 
+// The game's "stat" file: laser power and shield level, nothing else bought.
+export const stat = ({ power = 1, shield = 0 } = {}) => `${power} ${shield} 0 0 0 0${' false'.repeat(23)}`;
+
 export class Game {
   constructor(page, context, hz, errors, requests) {
     Object.assign(this, { page, context, hz, errors, requests });
@@ -106,6 +138,12 @@ export class Game {
     return this.page.evaluate(() => window.pixelStarship.state());
   }
 
+  // Moves the window to a screen with another refresh rate.
+  async refreshRate(hz) {
+    this.hz = hz;
+    await this.page.evaluate((rate) => window.setRefreshRate(rate), hz);
+  }
+
   // Virtual time only.
   run(seconds) {
     return this.frames(Math.round(seconds * this.hz));
@@ -113,6 +151,12 @@ export class Game {
 
   frames(count) {
     return this.page.evaluate((n) => window.runFrames(n), count);
+  }
+
+  // One more frame, drawn, as a PNG.
+  async screenshot(options) {
+    if (this.hz) await this.page.evaluate(() => window.runFrames(1, true));
+    return this.page.screenshot(options);
   }
 
   // A place in the game's own 1920x1080 coordinates, as window coordinates.
@@ -129,13 +173,27 @@ export class Game {
     if (this.hz) await this.frames(Math.ceil(this.hz / 60 * 10));
   }
 
+  async drag([fromX, fromY], [toX, toY]) {
+    await this.page.mouse.move(...await this.at(fromX, fromY));
+    await this.page.mouse.down();
+    await this.frames(2);
+    await this.page.mouse.move(...await this.at(toX, toY));
+    await this.frames(2);
+    await this.page.mouse.up();
+    await this.frames(10);
+  }
+
+  saved(name) {
+    return this.page.evaluate((file) => localStorage.getItem(`pixel-starship/${file}`), name);
+  }
+
   async play() {
     await this.frames(Math.ceil(this.hz / 60 * 10));
     await this.click(...BUTTONS.play);
   }
 
   close() {
-    return this.context.close();
+    return this.page.close();
   }
 }
 

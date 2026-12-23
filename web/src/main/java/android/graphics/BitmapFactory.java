@@ -11,6 +11,7 @@ public class BitmapFactory {
 
     public static Bitmap decodeResource(Resources resources, int id, Options options) {
         String name = Resources.nameOf(id);
-        return new Bitmap(name, Platform.get().imageWidth(name), Platform.get().imageHeight(name));
+        Platform page = Platform.get();
+        return new Bitmap(name, (int) page.picture(name, Platform.WIDTH), (int) page.picture(name, Platform.HEIGHT));
     }
 }

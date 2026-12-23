@@ -21,21 +21,21 @@ public abstract class Platform implements JSObject {
 
     public abstract void writeFile(String name, String content);
 
-    // Pictures and drawing.
-    public abstract int imageWidth(String name);
+    // Pictures and drawing. All pictures are in one texture.
+    public static final int WIDTH = 0;
+    public static final int HEIGHT = 1;
+    public static final int LEFT = 2;
+    public static final int TOP = 3;
+    public static final int RIGHT = 4;
+    public static final int BOTTOM = 5;
 
-    public abstract int imageHeight(String name);
-
-    public abstract int createTexture();
-
-    public abstract void uploadTexture(int texture, String image);
-
-    public abstract void setTextureFilter(int texture, boolean smooth);
+    /** One of the values above: the picture's size in pixels, and its edges in the texture (0 to 1). */
+    public abstract double picture(String name, int part);
 
     public abstract void clear(float red, float green, float blue);
 
     /** Draws quads of 4 corners, each corner being x, y, u, v, red, green, blue, alpha. */
-    public abstract void drawQuads(int texture, int blendSource, int blendDestination, @JSByRef float[] corners, int quads);
+    public abstract void drawQuads(int blendSource, int blendDestination, @JSByRef float[] corners, int quads);
 
     // Music.
     public abstract void playTrack(String name);
