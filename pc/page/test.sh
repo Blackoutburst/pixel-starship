@@ -9,4 +9,10 @@ javac -nowarn --release 17 -d ../target/test -cp ../target/classes $(find ../tes
 node tools/trace.mjs site/best-run.json ../target/best.txt
 java -XX:+UseSerialGC -cp ../target/classes:../target/test pc.Replay ../target/best.txt
 node --test --test-concurrency=2 test/run.test.mjs test/page.test.mjs
+# The same page built without the music: no errors, and it keeps its sound effects.
+silent=$(realpath -m ../target/no-music)
+rm -rf "$silent"
+cp -r ../../web/target/pixel-starship "$silent"
+./build.sh --no-music "$silent"
+SITE=$silent NO_MUSIC=1 node --test --test-name-pattern='sound|plays at once|nothing of the shader' test/page.test.mjs
 echo "All passed"

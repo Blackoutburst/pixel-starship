@@ -35,9 +35,10 @@ export function launch() {
   return chromium.launch({ executablePath: CHROMIUM, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 }
 
-// `clockwork` lets the test make the animation frames: runFrames(count, hz). `paint`: really draw them.
-export async function open(browser, url, { clockwork = false, paint = false, wait = true, ...options } = {}) {
+// `clockwork` lets the test make the animation frames: runFrames(count, hz). `paint`: really draw them. `files`: answers instead of the site's files.
+export async function open(browser, url, { clockwork = false, paint = false, wait = true, files = {}, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...options });
+  for (const [pattern, answer] of Object.entries(files)) await context.route(pattern, (route) => route.fulfill(answer));
   const page = await context.newPage();
   page.errors = [];
   page.requests = [];
