@@ -251,9 +251,13 @@ test('everything comes from the same site, and everything is there', async () =>
   await page.goto(`${server.url}bot/`);
   await page.waitForFunction(() => window.pixelStarshipBot, null, { polling: 50 });
   await page.locator('#recorded').click();
+  // The music comes last, once the game can be seen.
+  for (let i = 0; i < 200 && !requests.some((url) => url.endsWith('/audio/game.mp3')); i++) await page.waitForTimeout(50);
+  assert.ok(requests.some((url) => url.endsWith('/audio/game.mp3')), 'no music');
+  await page.waitForLoadState('networkidle');
   assert.deepEqual(failed, []);
   assert.deepEqual(requests.filter((url) => !url.startsWith(server.url)), []);
-  assert.ok(requests.length > 100);
+  assert.ok(requests.length > 80, `only ${requests.length} requests`);
   assert.equal(await page.locator('header a').evaluate((link) => link.href), server.url);
   await context.close();
 });

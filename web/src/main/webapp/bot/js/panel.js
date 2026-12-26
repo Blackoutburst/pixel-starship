@@ -3,7 +3,8 @@
 import { DIRECTIONS, STAY } from './features.js';
 
 const $ = (id) => document.getElementById(id);
-const number = (value) => value.toLocaleString('en-US');
+// 20,570. By hand, because the first toLocaleString of a page takes a slow device a good part of a second.
+export const number = (value) => String(value).replace(/\B(?=(\d{3})+$)/g, ',');
 
 const UPGRADES = [ // in the order of the game's "stat" file, with the highest level in the shop
   ['Laser power', 'power0', 10],

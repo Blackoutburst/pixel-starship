@@ -7,25 +7,37 @@
 import { Music } from '../../js/music.js';
 import { Screen } from '../../js/screen.js';
 import { TICKS_PER_SECOND, Ticks } from '../../js/ticks.js';
-import { clock, Panel } from './panel.js';
+import { clock, number, Panel } from './panel.js';
 import { Policy } from './policy.js';
 import { BotKeys, RecordedKeys, Run } from './run.js';
 
 const GAME_WIDTH = 1920;
 const GAME_HEIGHT = 1080;
-const REMOVED_PICTURES = ['ad0', 'ad1', 'had0', 'had1'];
+// Pictures of the menus and the shop, and the ships and shields bought there; "h" is for Halloween. The bot never gets to
+// see them, and without them the page starts in about half the time.
+const NOT_NEEDED = new RegExp(`^h?(${[
+  'ad[01]', 'back1?', 'bouncinglazer', 'buy[01]', 'coinmagnet', 'color', 'continue[01]', 'credits?1?', 'exit1?', 'header', 'high1?',
+  'level', 'low1?', 'max', 'medium1?', 'o(n|ff)[01]', 'option1?', 'panel', 'piercinglazer', 'play1?', 'player[2-9](_1)?', 'powerup',
+  'quality', 'restart1?', 'shieldup', 'shield_[2-6]', 'shop[01]', 'sound', 'upgrade[01]', 'use[01d]', 'visual[01]',
+  '(bouncinglazer|coinmagnet|piercinglazer|shieldup)icon', 'power0',
+].join('|')})$`);
 
 const SPEEDS = [1, 4, 16, 64];
 // Every upgrade of the shop at its highest level, and no looks bought; what the bot was trained with.
 const EVERY_UPGRADE = `10 10 1 2 1 1${' false'.repeat(23)}`;
 const FRESH = `1 0 0 0 0 0${' false'.repeat(23)}`;
 // A run is quiet at first: the ship is still slow and no enemy has come. The bot plays that part at once, until the ship
-// flies at full speed and an enemy is on the screen, but not further than this.
+// flies at full speed and an enemy is on the screen, but not further than this, and not for longer: a slow device goes on
+// at normal speed from where it is.
 const FULL_FLIGHT = 4900;
 const LONGEST_SKIP = 7200;
-// Meanwhile a picture is only drawn every so many milliseconds, and less often where drawing takes long.
-const SKIP_PICTURE_EVERY = 120;
-const SKIP_PICTURE_SHARE = 6;
+const LONGEST_SKIP_TIME = 10000; // milliseconds
+// Meanwhile the game is shown racing by. A picture is drawn every so many milliseconds; where drawing takes long,
+// only after this many times the longest wait between two frames, so that there is time left to play.
+const SKIP_PICTURE_EVERY = 50;
+const SKIP_PICTURE_SHARE = 1;
+// A longer wait between two frames is not the drawing: the page was loading, or in the background.
+const LONGEST_WAIT = 250;
 // The part of the time that playing may take. A device that needs more plays slower than was asked, but stays responsive.
 const SHARE = 0.65;
 const NEXT_RUN_AFTER = 10; // seconds
@@ -55,6 +67,7 @@ function start() {
   let muted = false;
   let skipping = false;
   let skipped = 0;
+  let skippingFor = 0; // milliseconds
   let overFor = 0; // seconds since the run ended
   let policy;
   let recording;
@@ -68,7 +81,15 @@ function start() {
   for (const type of ['pointerdown', 'keydown']) {
     addEventListener(type, () => { heard = soundOn(); }, { capture: true, passive: true });
   }
-  const music = new Music(['game']);
+  // Reading the music keeps a slow device busy for seconds, so that starts once the game can be seen.
+  let music = new Music([]);
+  function loadMusic() {
+    if (musicAsked) return;
+    musicAsked = true;
+    music = new Music(['game']);
+    updateMusic();
+  }
+  let musicAsked = false;
   const wanted = new Set();
   const still = () => paused || !run || run.over;
   // While the game stands still there is nothing to hear, but the button keeps saying what comes after.
@@ -104,7 +125,7 @@ function start() {
   window.pixelStarshipPlatform = {
     async run(compiledGame, pictures) {
       try {
-        await screen.load(pictures.split(' ').filter((name) => !REMOVED_PICTURES.includes(name)));
+        await screen.load(pictures.split(' ').filter((name) => !NOT_NEEDED.test(name)));
         game = compiledGame;
         game.start();
         begin();
@@ -151,7 +172,9 @@ function start() {
     paused = false;
     skipping = false;
     skipped = 0;
+    skippingFor = 0;
     overFor = 0;
+    lastSkipPicture = -Infinity; // the first frame of a run is always drawn
     ticks.pause();
     broken = live ? policy.error : recording.error;
     if (broken) {
@@ -187,7 +210,7 @@ function start() {
 
   function note(real = speed) {
     if (!live) {
-      panel.note(`Its best of 100 runs without upgrades: ${recording.score.toLocaleString('en-US')} points in ${clock(recording.score)}.`);
+      panel.note(`Its best of 100 runs without upgrades: ${number(recording.score)} points in ${clock(recording.score)}.`);
     } else if (!skipping && real < speed * 0.8) {
       panel.note(`This device manages about ${Math.max(1, Math.round(real))}\u00d7 right now.`);
     } else {
@@ -210,7 +233,8 @@ function start() {
 
   function stillQuiet() {
     const { score } = run;
-    if (!run.dying && score < LONGEST_SKIP && (score < FULL_FLIGHT || !run.meetsEnemy)) return true;
+    if (!run.dying && score < LONGEST_SKIP && skippingFor < LONGEST_SKIP_TIME
+      && (score < FULL_FLIGHT || !run.meetsEnemy)) return true;
     skipping = false;
     skipped = score;
     ticks.pause();
@@ -230,24 +254,28 @@ function start() {
   }
 
   let lastFrame = 0;
-  let lastSkipPicture = 0;
+  let lastSkipPicture = -Infinity;
   let slowest = 0; // the longest time between two frames since that picture
   function frame(time) {
     requestAnimationFrame(frame);
-    const passed = time - lastFrame;
-    const milliseconds = Math.min(Math.max(passed, 1000 / TICKS_PER_SECOND), 250) * SHARE;
+    const passed = Math.min(Math.max(time - lastFrame, 1000 / TICKS_PER_SECOND), LONGEST_WAIT);
+    const milliseconds = passed * SHARE;
     lastFrame = time;
     if (!run || document.hidden) return;
+    let drawn = true;
     if (!paused && !run.over) {
       const due = ticks.frame(time) * speed;
       if (skipping) {
+        const first = lastSkipPicture === -Infinity;
         slowest = Math.max(slowest, passed);
+        skippingFor += passed;
         const draw = time - lastSkipPicture > Math.max(SKIP_PICTURE_EVERY, slowest * SKIP_PICTURE_SHARE);
         if (draw) {
           lastSkipPicture = time;
           slowest = 0;
         }
-        play(Infinity, milliseconds, draw);
+        play(first ? 1 : Infinity, milliseconds, draw);
+        drawn = draw || !skipping;
         measured.from = null;
       } else if (due > 0) {
         measure(time, play(due, milliseconds));
@@ -258,17 +286,18 @@ function start() {
     } else if (run.over && live) {
       count(time);
     }
-    panel.run(run);
-    panel.state({ speed, paused, sound: soundOn(), skipping, over: run.over });
+    if (run.score > 1) loadMusic();
+    if (drawn) panel.run(run); // the numbers belong to the picture
+    panel.state({ speed, paused, sound: soundOn(), skipping: skipping && !paused, over: run.over });
   }
 
   function end() {
     updateMusic();
     ticks.pause();
     if (live) return;
-    const points = run.score.toLocaleString('en-US');
+    const points = number(run.score);
     if (run.score === recording.score) panel.cover(`Run over at ${points}`, 'The end of the recorded run.', 'Watch again');
-    else panel.cover('The recording went wrong', `It ended at ${points}, not ${recording.score.toLocaleString('en-US')}.`, 'Try again');
+    else panel.cover('The recording went wrong', `It ended at ${points}, not ${number(recording.score)}.`, 'Try again');
   }
 
   let lastTime = null;
@@ -280,7 +309,7 @@ function start() {
       begin();
       return;
     }
-    panel.cover(`Run over at ${run.score.toLocaleString('en-US')}`,
+    panel.cover(`Run over at ${number(run.score)}`,
       `It played for ${clock(run.score)}. Next run in ${Math.ceil(NEXT_RUN_AFTER - overFor)} s.`, 'New run now');
   }
 

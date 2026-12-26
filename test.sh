@@ -21,6 +21,6 @@ wait "$unit"
 
 echo "== Tests in Chromium"
 # At most three browsers at once: each draws in software and the real-time test needs room.
-node --test --test-concurrency=3 web/test/{play,keyboard,speed,shop,looks,site,bot,bot-runs}.test.mjs
+node --test --test-concurrency=3 web/test/{play,keyboard,speed,shop,looks,site,bot,bot-runs,bot-start}.test.mjs
 
 echo "== All passed"
