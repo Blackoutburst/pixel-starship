@@ -22,11 +22,14 @@ import pc.ExtraGame;
 
 /** The bridge between the watch page and the game: the rules of ../sim, and the drawing around them in the order of legacy/Game/Update.java. */
 public final class Main {
+    /** The game's own light settings that only use pictures: four pieces of light.png for each light, or ten large pictures of light2.png. */
+    private static final int LOW = 1;
+    private static final int MEDIUM = 2;
     /**
-     * The game's own light setting: 1 is "low", what a newly installed game has; 2 is "medium", the same with ten large pictures for each light. Both only
-     * use pictures. 3, "ultra", is the shader; it is not in this program at all (LightManager here is the empty one of ../game).
+     * The light of the page: LOW, what a newly installed game has, or MEDIUM. This line is the only place to change; build.sh reads it too. The third
+     * setting, "ultra", is the shader: it cannot be chosen, and it is not in this program at all (LightManager here is the empty one of ../game).
      */
-    private static final int LIGHT = 1;
+    private static final int LIGHT = LOW;
 
     private Main() {
     }
@@ -42,7 +45,7 @@ public final class Main {
         TextureLoader.background.sharp = true;
         EntityPlayer.extraHighScore = highScore;
         SoundButton.mute = false;
-        LightButton.light = LIGHT;
+        LightButton.light = light();
     }
 
     /**
@@ -87,6 +90,12 @@ public final class Main {
 
     private static void right(String text, float y) {
         Loader.text.drawString(Display.getWidth() - Loader.text.getWidth(text) - Camera.scrollX, y, text, Color.cyan);
+    }
+
+    /** 1 or 2, whatever LIGHT says. The page asks because each needs its own picture. */
+    @JSExport
+    public static int light() {
+        return LIGHT == MEDIUM ? MEDIUM : LOW;
     }
 
     @JSExport

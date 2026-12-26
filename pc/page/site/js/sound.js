@@ -1,5 +1,7 @@
 // The PC game's music and sound effects. Browsers allow no sound before the first click, tap or key.
 
+import { MUSIC } from './music.js';
+
 // The places are the numbers in java/Game/PlaySound.java. The two of the menu are never heard here.
 const SOUNDS = ['backShip', 'death', 'explosion', 'goldShield', 'hit', 'item', 'itemX', null, null, 'powerDown', 'powerGold', 'powerUp', 'shield',
   'shoot', 'ultimatePower', 'ultimateShield'];
@@ -35,7 +37,7 @@ export class Sound {
   load() {
     if (this.#asked || !this.#context) return;
     this.#asked = true;
-    for (const name of ['extra', ...SOUNDS]) if (name) this.#load(name);
+    for (const name of [MUSIC, ...SOUNDS]) if (name) this.#load(name);
   }
 
   async #load(name) {
@@ -44,7 +46,7 @@ export class Sound {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.arrayBuffer();
       this.#buffers.set(name, await new Promise((done, failed) => this.#context.decodeAudioData(data, done, failed)));
-      if (name === 'extra' && this.#wanted) this.#start();
+      if (name === MUSIC && this.#wanted) this.#start();
     } catch (error) {
       console.warn(`No sound ${name}:`, error);
     }
@@ -87,7 +89,7 @@ export class Sound {
   }
 
   #start() {
-    const buffer = this.#buffers.get('extra');
+    const buffer = this.#buffers.get(MUSIC);
     if (this.#music || !buffer) return;
     this.#music = this.#context.createBufferSource();
     Object.assign(this.#music, { buffer, loop: true, loopStart: AGAIN_FROM, loopEnd: AGAIN_AT });
@@ -109,8 +111,8 @@ export class Sound {
     if (this.#loud) this.#loud.gain.value = value ? 0 : 1;
   }
 
-  // Whether the music can be heard now, but for the mute button.
+  // Whether the music can be heard now, but for the mute button. On a page without music: whether the effects can.
   get running() {
-    return this.#context?.state === 'running' && this.#music !== null;
+    return this.#context?.state === 'running' && (MUSIC ? this.#music !== null : this.#wanted);
   }
 }

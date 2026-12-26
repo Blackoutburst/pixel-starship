@@ -43,7 +43,9 @@ public final class Look {
             boolean rock = kind == Peek.ASTEROID;
             // The ship, the giant ship and the enemies stay where they are on the screen; the enemies' way up and down is not given.
             boolean stays = kind == Peek.PLAYER || kind == Peek.GIANT_SHIP || kind == Peek.MACHINE_GUN || kind == Peek.SHOTGUN || kind == Peek.SNIPER;
-            add(kind, e.x, e.y, e.w, e.h, e.hp, stays ? 0 : rock ? e.xa - flight : -flight, rock ? e.ya : 0);
+            // The ship is told to start at 435 and is put into the middle by its first frame. No picture ever shows it at 435.
+            float x = kind == Peek.PLAYER && Camera.scrollX == 0 ? (Display.getWidth() - e.w) / 2 : e.x;
+            add(kind, x, e.y, e.w, e.h, e.hp, stays ? 0 : rock ? e.xa - flight : -flight, rock ? e.ya : 0);
         }
     }
 
@@ -51,7 +53,10 @@ public final class Look {
         for (int i = 0; i < list.size(); i++) {
             Projectile p = list.get(i);
             if (!p.remove) {
-                add(kind, p.x, p.y, p.w, p.h, 0, Moves.x(p) - flight, Moves.y(p));
+                // A beam just fired still has the gun's place in the picture instead of its place in the world (BackShip.java:87-98), so it would be far
+                // behind. From the next frame on it flies from the left edge (BackShipProjectiles.java: xa starts at 0).
+                boolean fired = kind == Peek.GIANT_SHOT && p.x == Peek.giantShip().w - 25;
+                add(kind, fired ? -Camera.scrollX : p.x, p.y, p.w, p.h, 0, Moves.x(p) - flight, Moves.y(p));
             }
         }
     }

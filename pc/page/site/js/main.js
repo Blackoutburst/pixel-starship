@@ -99,21 +99,37 @@ async function start() {
     panel.source(live, bot?.name ?? 'A bot');
     const error = live ? botError : recordingError;
     if (error || (!live && !recording)) {
-      panel.note('');
-      updateSound();
-      if (error) fail(live ? 'The bot cannot play live.' : 'The recording cannot be played.', error);
-      else loadRecording();
+      if (error) stop(error);
+      else {
+        panel.note('');
+        updateSound();
+        loadRecording();
+      }
       return;
     }
     const which = live ? 'live' : 'recorded';
-    run = live ? new Run(game, seed, keys ? new RecordedKeys(keys) : new BotKeys(game, bot), best[which])
-      : new Run(game, recording.seed, new RecordedKeys(recording.keys), best[which]);
+    try {
+      run = live ? new Run(game, seed, keys ? new RecordedKeys(keys) : new BotKeys(game, bot), best[which])
+        : new Run(game, recording.seed, new RecordedKeys(recording.keys), best[which]);
+    } catch (error) {
+      stop(error);
+      return;
+    }
     panel.how(live ? bot.how : 'The keys the bot pressed in its best run, pressed again in the same game.');
     panel.cover();
     note();
     updateSound();
     sound.effects(false);
     sound.rewind();
+  }
+
+  // Nothing plays any more, and the bot is not asked again until somebody starts a new run.
+  function stop(error) {
+    run = null;
+    sound.effects(false);
+    updateSound();
+    panel.note('');
+    fail(live ? 'The bot cannot play live.' : 'The recording cannot be played.', error);
   }
 
   function choose(value) {
@@ -175,23 +191,31 @@ async function start() {
     lastFrame = time;
     if (!run || document.hidden) return;
     if (!paused) {
-      const due = ticks.frame(time);
-      if (run.over) {
-        // The original's picture goes on behind "Game Over".
-        if (due) play(due, passed * SHARE);
-        if (live) count(passed / 1000);
-      } else if (due) {
-        measure(time, play(due * speed, passed * SHARE));
-        const which = live ? 'live' : 'recorded';
-        best[which] = Math.max(best[which], run.score);
-        if (run.over) end();
+      try {
+        advance(time, passed);
+      } catch (error) {
+        stop(error); // most likely the bot's
       }
-      sound.effects(speed <= FASTEST_WITH_EFFECTS);
     }
     if (!run) return;
     sound.load();
     panel.run(run, time);
     panel.state({ speed, paused, sound: soundOn(), over: run.over });
+  }
+
+  function advance(time, passed) {
+    const due = ticks.frame(time);
+    if (run.over) {
+      // The original's picture goes on behind "Game Over".
+      if (due) play(due, passed * SHARE);
+      if (live) count(passed / 1000);
+    } else if (due) {
+      measure(time, play(due * speed, passed * SHARE));
+      const which = live ? 'live' : 'recorded';
+      best[which] = Math.max(best[which], run.score);
+      if (run.over) end();
+    }
+    sound.effects(speed <= FASTEST_WITH_EFFECTS);
   }
 
   function end() {

@@ -45,6 +45,14 @@
   }
 }
 
+/* A phone held upright: the page may be longer than the screen. With the height of the screen the picture's row gets too low on short phones, and the
+   picture covers the numbers. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body {
+    height: auto;
+  }
+}
+
 /* The smallest phones. */
 @media (max-width: 370px) {
   #numbers {

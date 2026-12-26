@@ -1,9 +1,9 @@
 // The page's own game file in Node, without a picture: whole runs in seconds.
 
 import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { SITE } from './helper.mjs';
 
-export const PAGE = fileURLToPath(new URL('../../../web/target/pixel-starship/pc-bot/', import.meta.url));
+export const PAGE = `${SITE}pc-bot/`;
 
 export async function nodeGame() {
   if (!existsSync(`${PAGE}js/game.wasm`)) throw new Error('Run build.sh first');

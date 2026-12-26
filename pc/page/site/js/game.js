@@ -17,9 +17,10 @@ export async function loadGame(screen, sound) {
   };
   const { exports: game } = await load(url('game.wasm'), { installImports: withoutTraces });
   game.start(1, 0); // makes it ask for its pictures
+  const otherLight = game.light() === 2 ? 'light' : 'light2';
   await screen.load(names.map((path) => {
     const name = path.replace('res/', '');
-    return NOT_NEEDED.has(name) ? null : url(`../res/${name}.png`);
+    return NOT_NEEDED.has(name) || name === otherLight ? null : url(`../res/${name}.png`);
   }));
   return game;
 }
@@ -30,5 +31,5 @@ export function withoutTraces(imports) {
   imports.teavm.takeStackTrace = () => ({ getStack: () => [] });
 }
 
-// Pictures of the menu, the computer player and another light setting. The page does not have them.
-const NOT_NEEDED = new Set(['texture', 'ia', 'soundIcons', 'language', 'light2']);
+// Pictures of the menu and the computer player. The page does not have them.
+const NOT_NEEDED = new Set(['texture', 'ia', 'soundIcons', 'language']);

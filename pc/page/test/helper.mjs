@@ -3,10 +3,11 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SITE = fileURLToPath(new URL('../../../web/target/pixel-starship/', import.meta.url));
+// SITE=/some/folder/ takes another build of the site, such as one without music.
+export const SITE = process.env.SITE ? `${resolve(process.env.SITE)}/` : fileURLToPath(new URL('../../../web/target/pixel-starship/', import.meta.url));
 const SUBPATH = '/pixel-starship/';
 const FOLDER = process.env.BROWSER_DIR ?? '/var/lib/cchan-agents/browser';
 const CHROMIUM = process.env.CHROMIUM ?? join(FOLDER, 'pw/chromium_headless_shell-1148/chrome-linux/headless_shell');
