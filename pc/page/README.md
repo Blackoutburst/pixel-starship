@@ -95,6 +95,9 @@ java -Dpc.game=../target/classes/ -cp ../target/bot:../target/classes pcrl.Choic
 node test/same-input.mjs choices.txt 1003 whole
 ```
 
+Compared so far, choice by choice to the death, without a difference: in Chromium seed 1003 (132274 points, 51629 frames) at 1x with every frame drawn and at 64x, 7100001 (107726) at
+4x, 7100002 (111079) at 16x; in Node 7100001 and 7100003 (123902).
+
 `java-runs.json` was made at 0303b02 with `./run.sh eval bots=results/round1/trained.net+rule from=SEED runs=1 threads=1 record=FILE`.
 
 **The recording** is seed 1003, the best of the 20 runs (seeds 1001 to 1020) of #10's evaluation in Java, turned from directions into keys.
