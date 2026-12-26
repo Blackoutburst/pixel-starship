@@ -133,7 +133,16 @@ for (const [name, rate] of [['', 1], [' on a processor 6 times as slow', 6]]) {
 
 test('a long wait before the first frame, or in the background, does not stop the pictures', async () => {
   const game = await openBot(browser, server);
-  await game.page.evaluate(() => {
+  await game.page.evaluate(async () => {
+    // A quick computer would be through the quiet start before the test has looked twice. So each frame takes half a
+    // millisecond at least: in the second that the page may play here that is far too little to get through.
+    const { Run } = await import(new URL('js/run.js', location.href));
+    const { tick } = Run.prototype;
+    Run.prototype.tick = function (draw) {
+      const until = performance.now() + 0.5;
+      tick.call(this, draw);
+      while (performance.now() < until);
+    };
     window.drawn = 0;
     const { drawElements } = WebGLRenderingContext.prototype;
     WebGLRenderingContext.prototype.drawElements = function (...args) {
