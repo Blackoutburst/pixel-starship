@@ -60,7 +60,7 @@ keys to hold, added up: up 1, down 2, left 4, right 8, half speed 16, fire 32.
 | `distance`, `flight` | how far the picture has moved, and how many pixels it moves per frame |
 | `cross`, `crossX`, `crossY` | the giant ship's red cross: 0 not there, 1 follows the ship, 2 stays where the beams will go |
 
-The screen is 1920x1080. `view` is the same object each time.
+The game is 1920x1080 whatever the window. `view` is the same object each time.
 
 A bot made in Java against `../sim` sees the same game. If it uses other numbers than these, they have to be calculated from `view` in its file.
 
@@ -70,3 +70,37 @@ seed, score, frames and `keys`: keys, for how many frames, keys, for how many fr
 ## Compared with the original
 
 `report/`: left Blackout's own program on "low", right the page, for the same seed and frame.
+`run-1.jpg` (frames 900, 1940 with the yellow warning, 3700 with the red one) and `run-2.jpg` (4120, 8000, 10900) are the recorded run, seed 127.
+`ultimate.jpg` (2075, 4116, 5900) is seed 7 with shields and ultimate power given for the test. `page.jpg` and `phone.jpg` are the page.
+
+- The state of the game was the same after every one of the 10935 frames of the recorded run, in the original program, in the simulation and on the page.
+- 23 pictures at 1920x1080 were compared: 93.9% to 99.0% of the pixels are exactly the same. The others are nearly all single pixels at the edges of
+  turned or enlarged pictures, where two OpenGL programs round differently, and the last digit of a colour.
+
+To repeat it: `node tools/trace.mjs site/best-run.json ../target/best.txt`, then in `..`
+`JAVA_OPTIONS="-Dlight=1 -Dshots=900,3700 -DshotsTo=/some/folder" test/original.sh target/best.txt` for the original and
+`node page/tools/shots.mjs target/best.txt 900,3700 /another/folder` for the page.
+
+What differs from the original:
+
+- The page paints at the size of the window, up to 1920x1080. Smaller, the pixels and letters are not all equally large.
+- "Game Over" can appear one frame earlier. The page's own text and button stand below it.
+- "High Score" is the best since the page was opened, separately for live runs and the recording.
+- Sound effects are only played at speeds 1 and 4, and one that starts twice between two pictures is heard once. Music and effects are MP3 and not WAV.
+- Every run is like the first after opening the game (see `../README.md`, "Only after a restart with R").
+- Light setting, pause menu, gamepad and French are left out.
+
+## Speed
+
+`node tools/measure.mjs` builds a very full screen: 191 shots, 1123 rectangles. Game, bot and list of rectangles took 6 ms per frame (95% under 52 ms), on a
+computer with 8 threads that was so busy with other work that a program got only a quarter to half of one core. On the same computer painting took
+299 ms, because it has no graphics card and the processor did it. **How smooth it is on a real graphics card has not been measured.** There are 5.4
+screens full of pixels to paint in that frame.
+
+## Files with an author
+
+| | |
+|---|---|
+| `song/extra.mp3` from `legacy/song/extra.wav` | the file says: artist **FlandresOldWorld**, title "MS Alice's 2nd Theme: The Grimoire of Alice". Not Blackout's |
+| the 14 sound effects in `song/` | the files only say "FL Studio 12", the program they were made with |
+| `res/*.png`, letters from `res/font.ttf` | the files of `legacy/res`; who made them is not written there |
