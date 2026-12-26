@@ -146,5 +146,5 @@ screens full of pixels to paint in that frame.
 |---|---|
 | `song/extra.mp3` from `legacy/song/extra.wav` | the file says: artist **FlandresOldWorld**, title "MS Alice's 2nd Theme: The Grimoire of Alice". Not Blackout's. `build.sh --no-music` leaves it out |
 | the 14 sound effects in `song/` | the files only say "FL Studio 12", the program they were made with |
-| `res/font.png`, drawn from `legacy/res/font.ttf` | the font is **Pixeled** by **OmegaPC777**, 2016, with the "FontStruct Non-Commercial License", as the font file says. The font file itself is not on the page |
+| `res/font.png`, drawn from `legacy/res/font.ttf` | the font is **Pixeled** by **OmegaPC777**, 2016, with the "FontStruct Non-Commercial License", as the font file says. The font file itself is not on the page; the footer names the author |
 | the other pictures in `res/` | the files of `legacy/res`; who made them is not written there |
