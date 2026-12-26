@@ -112,14 +112,25 @@ The original forgets to put some things back. `ExtraGame.start` is always a **ne
 | Keys | keyboard, held per frame | The gamepad, with its in-between speeds (`EntityPlayer.java:86-94`), pause and the French keys are left out |
 | Numbers | 32-bit floats | As in the original. Far out they get coarse (steps of 2 pixels at x 16.7 million, about 4 hours) and that is kept, also in the browser |
 
-SPEEDTABLE
+## Speed
+
+`pc.Speed`, JDK 17, frames per second of one game on one thread (60 is real time):
+
+| | Free to use other cores for Java's own compiler | Everything held to one core |
+|---|---|---|
+| Random keys, from the start to death (about 9 s of play) | 388000 | 363000 |
+| The same, reading all positions after every frame | 330000 | 243000 |
+| Far into a run: 201 enemies, ultimate power, 6 minutes of play | 53000 | 25000 |
+
+The bot's own thinking comes on top.
 
 ## What is tested
 
 - **The same as the original program.** `test/original.sh` starts Blackout's own program: his `Init`, menu, main loop, window and drawing, with the real LWJGL
   and Slick from `legacy/libs`, on a virtual 1920x1080 screen. Only `Loader.java` is replaced (one unused method does not compile as
   decompiled), and keys, clock and seeds are ours. After **every frame** all positions to the last bit, hits, shields, power and score are compared.
-  ORIGINALRESULT
+  Three runs, 17000 frames, no difference: one with a death and a restart on R (5000), and two helped ones (6000 each) up to x 94464 with ultimate power, added
+  waves and the giant ship firing. It draws in software at about 20 frames per second. What starts beyond that x, such as the power downs, was only checked by the rule tests.
 - **The browser.** `browser/test/same.mjs` plays 30000 frames, up to x 228229, in Chromium 131: the same after every frame, 24466 frames per second. WebAssembly and not
   JavaScript, because TeaVM's JavaScript has no 32-bit floats. It needs WebAssembly GC and the final form of WebAssembly exceptions. Chromium 131 needs
   `--experimental-wasm-exnref` for the second; newer browsers should have it, which the watch page has to check.

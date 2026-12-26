@@ -594,7 +594,7 @@ public final class RulesTest {
             rock.hp = 1;
             rock.x = 550 - Camera.scrollX;
             place[0] = rock.x;
-            ExtraGame.frame(i > 380 ? Keys.UP : 0);
+            ExtraGame.frame(i > 380 && i < 405 ? Keys.UP : 0); // out of the way, not up to the edge
             if (rock.x - place[0] > 2000) {
                 break;
             }
