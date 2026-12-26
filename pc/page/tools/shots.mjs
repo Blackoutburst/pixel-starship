@@ -8,7 +8,7 @@ const [, , trace, list, folder] = process.argv;
 const lines = readFileSync(trace, 'utf8').trim().split('\n');
 const server = await serve();
 const browser = await launch();
-const page = await open(browser, server.url, { clockwork: true, viewport: { width: 1920, height: 1400 } });
+const page = await open(browser, server.url, { clockwork: true, paint: true, viewport: { width: 1920, height: 1400 } });
 const shots = await page.evaluate(({ seed, keys, frames }) => {
   const { game, screen } = window.pcStarshipBot;
   const canvas = document.getElementById('screen');

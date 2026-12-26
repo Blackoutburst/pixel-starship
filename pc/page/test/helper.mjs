@@ -34,8 +34,8 @@ export function launch() {
   return chromium.launch({ executablePath: CHROMIUM, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 }
 
-// `clockwork` lets the test make the animation frames: runFrames(count, hz).
-export async function open(browser, url, { clockwork = false, wait = true, ...options } = {}) {
+// `clockwork` lets the test make the animation frames: runFrames(count, hz). `paint`: really draw them.
+export async function open(browser, url, { clockwork = false, paint = false, wait = true, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...options });
   const page = await context.newPage();
   page.errors = [];
@@ -44,7 +44,9 @@ export async function open(browser, url, { clockwork = false, wait = true, ...op
   page.on('console', (entry) => { if (/^(error|warning)$/.test(entry.type()) && !entry.text().startsWith('The AudioContext was not allowed to start')) page.errors.push(entry.text()); });
   page.on('request', (request) => page.requests.push(request.url()));
   if (clockwork) {
-    await page.addInitScript(() => {
+    await page.addInitScript((paint) => {
+      // Painting in software is slow, and most tests do not look at the picture. Everything up to these calls still happens.
+      if (!paint) for (const name of ['clear', 'drawElements', 'bufferSubData']) WebGLRenderingContext.prototype[name] = () => {};
       let callbacks = [];
       let time = 0;
       window.requestAnimationFrame = (callback) => callbacks.push(callback);
@@ -56,7 +58,7 @@ export async function open(browser, url, { clockwork = false, wait = true, ...op
           for (const callback of due) callback(time);
         }
       };
-    });
+    }, paint);
   }
   await page.goto(url);
   if (wait) {
