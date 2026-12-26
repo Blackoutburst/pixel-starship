@@ -73,7 +73,8 @@ export class Run {
   frames = 0;
   held = 0;
   over = false;
-  score = 0;
+  score = 0; // at the death: what the recording is checked against
+  finalScore = 0; // the game's own score, which still grows after the death while shots in the air hit (the corner of the picture)
   #game;
   #keys;
 
@@ -88,6 +89,7 @@ export class Run {
   tick(draw) {
     if (this.over) {
       this.#game.frame(0, draw);
+      this.finalScore = this.#game.score();
       return;
     }
     this.held = this.#keys.next();
@@ -98,7 +100,7 @@ export class Run {
   }
 
   #read() {
-    this.score = this.#game.score();
+    this.score = this.finalScore = this.#game.score();
     this.shield = this.#game.shield();
     this.power = this.#game.power();
   }
