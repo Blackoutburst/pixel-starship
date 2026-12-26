@@ -1,11 +1,12 @@
 #!/bin/bash
 # Compares the simulation with Blackout's own program, whole: every legacy file but two, the real LWJGL and Slick, a window with OpenGL.
 # Arguments: traces made by pc.Trace. Needs Xvfb with software OpenGL.
+# JAVA_OPTIONS="-Dlight=1 -Dshots=100,200 -DshotsTo=/some/folder" also saves pictures, with one of the game's light settings.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 here=$PWD
 legacy=$here/../legacy
-out=$here/target/original
+out=${OUT:-$here/target/original}
 jars=$legacy/libs/lwjgl.jar:$legacy/libs/lwjgl_util.jar:$legacy/libs/slick.jar:$legacy/libs/jinput.jar
 rm -rf "$out"
 mkdir -p "$out"
@@ -24,7 +25,7 @@ for trace in "$@"; do
     screen=$!
     until [ -s display ]; do sleep 0.1; done
     result=0
-    LP_NUM_THREADS=2 vblank_mode=0 DISPLAY=:$(cat display) timeout -s KILL "${LIMIT:-90}" java -Djava.library.path="$legacy/libs/linux" -cp "$out:$jars:$legacy" \
+    LP_NUM_THREADS=2 vblank_mode=0 DISPLAY=:$(cat display) timeout -s KILL "${LIMIT:-90}" java ${JAVA_OPTIONS:-} -Djava.library.path="$legacy/libs/linux" -cp "$out:$jars:$legacy" \
       ref.Original "$here/$trace" > log 2>&1 || result=$?
     kill $screen
     tail -${LINES_SHOWN:-3} log

@@ -2,8 +2,8 @@
 <!--
   Compiles the watch page's game to WebAssembly: the classes build.sh collected. Called by build.sh.
 
-  WebAssembly and not JavaScript because the game calculates with 32-bit floats, see ../browser/pom.xml. TeaVM 0.15.0 and not the 0.17.1 of the other
-  builds: from 0.16.0 on it writes exceptions in a newer form that Chromium only knows since version 137 (the game needs exceptions:
+  WebAssembly and not JavaScript because the game calculates with 32-bit floats, see ../browser/pom.xml. TeaVM 0.14.1 and not the 0.17.1 of the other
+  builds: from 0.15.0 on it writes exceptions in a newer form that Chromium only knows since version 137 (the game needs exceptions:
   legacy/Projectiles/ProjectilesManager.java:35-42). This one works from Chromium 119, Firefox 120 and Safari 18.2 on, by their documentation.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -15,7 +15,7 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>17</maven.compiler.release>
-    <teavm.version>0.15.0</teavm.version>
+    <teavm.version>0.14.1</teavm.version>
     <game.classes>${project.basedir}/../target/page/classes</game.classes>
   </properties>
   <dependencies>

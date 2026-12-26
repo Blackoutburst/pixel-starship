@@ -20,4 +20,5 @@ export async function nodeGame() {
   return { game, drawn };
 }
 
-export const hash = (game) => ((BigInt(game.hashHigh()) << 32n) | (BigInt(game.hashLow()) & 0xffffffffn)).toString(16).replace('-', '');
+// As Long.toHexString writes it.
+export const hash = (game) => ((BigInt(game.hashHigh() >>> 0) << 32n) | BigInt(game.hashLow() >>> 0)).toString(16);

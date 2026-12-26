@@ -8,7 +8,7 @@ import pc.page.Canvas;
 /** Draws text as Slick's TrueTypeFont does, one rectangle per letter, from the picture FontPicture made of the game's own font. */
 public final class Text {
     /** FontPicture.java writes 16 letters in a row, each in a square of this many pixels. */
-    private static final int CELL = 64;
+    private static final int CELL = 48;
     private static final float SIZE = 16 * CELL;
 
     /** Texts written while the game moves on come after the picture is finished in the original too: EntityPlayer.java:180-190. */

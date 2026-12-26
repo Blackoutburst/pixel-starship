@@ -14,7 +14,7 @@ import javax.imageio.ImageIO;
  * legacy/Game/Loader.java:80), and writes their widths. Arguments: font.ttf, font.png, font.json.
  */
 public final class FontPicture {
-    private static final int CELL = 64; // as in java/Game/Text.java
+    private static final int CELL = 48; // as in java/Game/Text.java
 
     public static void main(String[] args) throws Exception {
         System.setProperty("java.awt.headless", "true");
