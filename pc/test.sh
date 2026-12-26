@@ -26,8 +26,9 @@ if [ "${1:-}" = all ]; then
   $java pc.Trace 5 6000 target/b.txt helped
   $java pc.Trace 7 6000 target/c.txt helped
   $java pc.Trace 7 30000 target/long.txt helped
+  $java pc.Trace 3 4400 target/d.txt still
   mvn -q -B -f browser/pom.xml process-classes
   node browser/test/same.mjs target/long.txt target/a.txt
-  test/original.sh target/a.txt target/b.txt target/c.txt # some minutes
+  test/original.sh target/a.txt target/b.txt target/c.txt target/d.txt # some minutes
 fi
 echo "All passed"

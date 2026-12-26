@@ -45,6 +45,7 @@ public final class GiantShipTest {
         if (args.length == 0) {
             beamsStartLeft();
             shortcut();
+            enemyInTheBeam();
             onTheSpot();
             firstBurst();
             elsewhere();
@@ -225,6 +226,22 @@ public final class GiantShipTest {
             same &= Arrays.equals(waited, hits);
         }
         RulesTest.check("the same hits with the giant ship's timer put forward", true, same);
+    }
+
+    private static void enemyInTheBeam() throws ReflectiveOperationException {
+        Entity e = RulesTest.only(Peek.SNIPER, 1830, 495);
+        lockedAt(1500, 495, false);
+        EntityManager.Enemy.add(e);
+        e.x = 1830 - Camera.scrollX;
+        float far = 0;
+        for (int i = 0; i < AFTER_LOCK && far < 20000; i++) {
+            e.y = 495;
+            float x = e.x;
+            EntityPlayer.shield = 1000;
+            ExtraGame.frame(0);
+            far = e.x - x;
+        }
+        RulesTest.check("the beams also destroy enemies, no points", "true 0", (far > 49000) + " " + EntityPlayer.score);
     }
 
     private static void onTheSpot() throws ReflectiveOperationException {

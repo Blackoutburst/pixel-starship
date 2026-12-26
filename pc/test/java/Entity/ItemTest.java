@@ -223,6 +223,13 @@ public final class ItemTest {
     private static void bullets() {
         RulesTest.check("machine gun, bullet right and down per frame", "-25,0 ", speeds(Peek.MACHINE_GUN));
         RulesTest.check("shotgun, its 5 bullets", "-21,-7 -22,-4 -23,-1 -22,2 -22,5 ", speeds(Peek.SHOTGUN));
+        for (int kind = Peek.MACHINE_GUN; kind <= Peek.SNIPER; kind++) {
+            Entity e = RulesTest.only(kind, 1830 + 3000, 495);
+            EntityPlayer.shield = 1000;
+            int on = RulesTest.framesUntil(1000, 0, i -> !ProjectilesManager.Eprojectiles.isEmpty());
+            boolean justArrived = e.x + Camera.scrollX > 1829 && on * 10.5 > 3000 && on * 10 < 3020;
+            RulesTest.check("enemy " + kind + " fires in the frame it reaches the edge, bullets", "true " + (kind == Peek.SHOTGUN ? 5 : 1), justArrived + " " + ProjectilesManager.Eprojectiles.size());
+        }
         StringBuilder shots = new StringBuilder();
         for (int power = 5; power <= 7; power += 2) {
             RulesTest.quiet(1);
