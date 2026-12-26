@@ -97,11 +97,12 @@ export class Panel {
     this.#once('note', text, () => { $('note').textContent = text; });
   }
 
-  state({ speed, paused, sound, skipping }) {
+  state({ speed, paused, sound, skipping, over }) {
     this.#once('speed', speed, () => {
       for (const button of $('speeds').children) button.setAttribute('aria-pressed', Number(button.dataset.speed) === speed);
     });
     this.#once('paused', paused, () => { $('pause').textContent = paused ? 'Continue' : 'Pause'; });
+    this.#once('over', over, () => { $('pause').disabled = over; });
     this.#once('sound', sound, () => { $('sound').textContent = sound ? 'Mute' : 'Sound on'; });
     this.#once('skipping', skipping, () => { $('skipping').hidden = !skipping; });
   }

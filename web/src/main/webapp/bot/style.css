@@ -217,11 +217,16 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button:hover:enabled {
   background: #3a4362;
 }
 
-button[aria-pressed="true"] {
+button[aria-pressed="true"], button[aria-pressed="true"]:hover {
   background: var(--ship);
   color: #04101f;
   font-weight: bold;

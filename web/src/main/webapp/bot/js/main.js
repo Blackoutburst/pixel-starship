@@ -259,7 +259,7 @@ function start() {
       count(time);
     }
     panel.run(run);
-    panel.state({ speed, paused, sound: soundOn(), skipping });
+    panel.state({ speed, paused, sound: soundOn(), skipping, over: run.over });
   }
 
   function end() {
