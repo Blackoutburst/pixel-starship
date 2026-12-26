@@ -1,10 +1,15 @@
-// The trained network: 176 numbers in, two layers of 128 with tanh, one number out for each of the nine directions. The
-// largest wins. Its weights are in bot.json, as the training exports them, so a better bot only means a new bot.json.
+// How the bot chooses: a trained network and a rule. The network: 233 numbers in, two layers of 128 with tanh, one number
+// out for each of the nine directions. The rule, written by hand: only the directions that cost the fewest shields
+// (damage.js) are allowed; of these the one with the largest number wins. The weights are in bot.json, as the training
+// exports them.
 
-import { DIRECTIONS, Features, INPUT_SIZE } from './features.js';
+import { DIRECTIONS } from './directions.js';
+import { Features, INPUT_SIZE } from './features.js';
 import { World } from './world.js';
 
-const FORMAT = 'pixelstarship-policy-1';
+const FORMAT = 'pixelstarship-policy-2';
+// How the training counts hits; 4 is with the shots that the enemies on the screen are about to fire.
+const COUNT = 4;
 const f = Math.fround;
 
 // The training uses this instead of the exact tanh.
@@ -18,10 +23,11 @@ function tanh(x) {
 }
 
 export class Policy {
-  // The nine numbers of the last choice.
+  // The nine numbers of the last choice, before the rule.
   output = new Float32Array(DIRECTIONS);
 
   #layers;
+  #rule;
   #features = new Features();
 
   // Throws an error that says what is wrong when the file does not fit this page.
@@ -29,6 +35,9 @@ export class Policy {
     const wrong = (what) => new Error(`The bot's file (bot.json) does not fit this page: ${what}.`);
     if (file?.format !== FORMAT) throw wrong(`its format is "${file?.format}", not "${FORMAT}"`);
     if (file.input !== INPUT_SIZE) throw wrong(`it wants ${file.input} numbers as input, this page gives ${INPUT_SIZE}`);
+    if (file.count !== COUNT) throw wrong(`it was trained with another count of the hits (${file.count}, not ${COUNT})`);
+    if (file.rule?.penalty !== 'strict') throw wrong('its rule is not "strict"');
+    this.#rule = file.rule;
     let size = INPUT_SIZE;
     if (!Array.isArray(file.layers) || !file.layers.length) throw wrong('it has no layers');
     this.#layers = file.layers.map(({ from, to, weights, bias }) => {
@@ -67,8 +76,11 @@ export class Policy {
       values = result;
     });
     this.output.set(values);
-    let best = 0;
-    for (let i = 1; i < DIRECTIONS; i++) if (values[i] > values[best]) best = i;
+    let best = -1;
+    for (let i = 0; i < DIRECTIONS; i++) {
+      const dearer = input[this.#rule.first + i * this.#rule.every] > 0;
+      if (!dearer && (best < 0 || values[i] > values[best])) best = i;
+    }
     return best;
   }
 }
@@ -77,8 +89,14 @@ export class Policy {
 export function worldOf(screen) {
   const world = new World();
   world.ship(screen.shipX, screen.shipY, screen.shield, screen.speed);
+  world.score = screen.score ?? 0;
   for (const hazard of screen.hazards) world.hazard(...hazard);
-  for (const enemy of screen.enemies) world.enemy(...enemy);
+  screen.enemies.forEach(([x, y, type, next, beam, turn], i) => {
+    world.enemy(x, y, type);
+    world.enemyNext[i] = next;
+    world.enemyBeam[i] = beam;
+    world.enemyTurn[i] = turn;
+  });
   if (screen.pickup) world.item = { x: Math.fround(screen.pickup[0]), y: Math.fround(screen.pickup[1]) };
   return world;
 }

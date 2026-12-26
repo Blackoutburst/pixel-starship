@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { covered, openBot, playUntil, RECORDING, runToTheEnd, state, text } from './bot.helper.mjs';
+import { covered, FRESH, openBot, playUntil, runToTheEnd, state, text } from './bot.helper.mjs';
 import { launch, serve, SITE, stat } from './helper.mjs';
 
 let server;
@@ -91,7 +91,7 @@ test('a visit starts with the bot already fighting, with every upgrade, and each
   await game.frames(1);
   assert.equal(await game.page.locator('#skipping').isVisible(), false);
   assert.equal(await text(game, '#who'), 'A bot is playing, live');
-  assert.match(await text(game, '#note'), /^Every run is new\. The first \d:\d\d went by at high speed\.$/);
+  assert.match(await text(game, '#note'), /^Every run is new\. Usually it gets about 930,000 points, in 4:18:20\. The first \d:\d\d went by at high speed\.$/);
   for (const upgrade of ['Laser power 10/10', 'Shield 10/10', 'Shield pickups', 'Bouncing laser 2/2', 'Piercing laser', 'Coin magnet']) {
     assert.ok((await text(game, '#upgrades')).includes(upgrade), upgrade);
   }
@@ -158,15 +158,15 @@ test('speed, pause and restart', async () => {
 
 test('after a live run the next one starts by itself', async () => {
   const game = await openBot(browser, server);
-  await game.page.evaluate(({ seed, stat: save }) => window.pixelStarshipBot.begin({ seed, stat: save, skip: false }), RECORDING);
+  await game.page.evaluate(({ seed, stat: save }) => window.pixelStarshipBot.begin({ seed, stat: save, skip: false }), FRESH[1]);
   await runToTheEnd(game);
   await game.run(1);
-  assert.equal(await text(game, '#cover-title'), 'Run over at 20,570');
-  assert.match(await text(game, '#cover-text'), /^It played for 5:42\. Next run in \d+ s\.$/);
+  assert.equal(await text(game, '#cover-title'), 'Run over at 19,570');
+  assert.match(await text(game, '#cover-text'), /^It played for 5:26\. Next run in \d+ s\.$/);
   await game.run(10);
   const next = await state(game);
   assert.equal(next.over, false);
-  assert.ok(next.score < 20570);
+  assert.ok(next.score < 19570);
   assert.match(await text(game, '#upgrades'), /Laser power 10\/10/);
   await game.close();
 });
@@ -234,7 +234,7 @@ test('a bot.json that does not fit gives a clear message, and the recording stil
   await page.goto(`${server.url}bot/`);
   await page.waitForFunction(() => window.pixelStarshipBot, null, { polling: 50 });
   assert.equal(await page.locator('#cover-title').textContent(), 'The bot cannot play live.');
-  assert.match(await page.locator('#cover-text').textContent(), /it wants 130 numbers as input, this page gives 176/);
+  assert.match(await page.locator('#cover-text').textContent(), /it wants 130 numbers as input, this page gives 233/);
   await page.locator('#recorded').click();
   await page.waitForFunction(() => window.pixelStarshipBot.state().score > 5, null, { polling: 50 });
   assert.equal(await page.locator('#cover').isVisible(), false);

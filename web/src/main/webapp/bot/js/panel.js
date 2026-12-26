@@ -1,6 +1,6 @@
 // Everything on the bot page that is not the game's own picture.
 
-import { DIRECTIONS, STAY } from './features.js';
+import { DIRECTIONS, STAY } from './directions.js';
 
 const $ = (id) => document.getElementById(id);
 // 20,570. By hand, because the first toLocaleString of a page takes a slow device a good part of a second.
