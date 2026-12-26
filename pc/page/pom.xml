@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Compiles the watch page's game to WebAssembly: the classes build.sh collected. Called by build.sh.
+
+  WebAssembly and not JavaScript because the game calculates with 32-bit floats, see ../browser/pom.xml. TeaVM 0.15.0 and not the 0.17.1 of the other
+  builds: from 0.16.0 on it writes exceptions in a newer form that Chromium only knows since version 137 (the game needs exceptions:
+  legacy/Projectiles/ProjectilesManager.java:35-42). This one works from Chromium 119, Firefox 120 and Safari 18.2 on, by their documentation.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.blackoutburst</groupId>
+  <artifactId>starship-pc-page</artifactId>
+  <version>1</version>
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>17</maven.compiler.release>
+    <teavm.version>0.15.0</teavm.version>
+    <game.classes>${project.basedir}/../target/page/classes</game.classes>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.teavm</groupId>
+      <artifactId>teavm-classlib</artifactId>
+      <version>${teavm.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.teavm</groupId>
+      <artifactId>teavm-jso</artifactId>
+      <version>${teavm.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <directory>${project.basedir}/../target/page/maven</directory>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.3.1</version>
+        <executions>
+          <!-- The rules, as compiled for the training. -->
+          <execution>
+            <id>game</id>
+            <phase>generate-resources</phase>
+            <goals><goal>copy-resources</goal></goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+              <resources><resource><directory>${game.classes}</directory></resource></resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.teavm</groupId>
+        <artifactId>teavm-maven-plugin</artifactId>
+        <version>${teavm.version}</version>
+        <executions>
+          <execution>
+            <id>wasm</id>
+            <phase>process-classes</phase>
+            <goals><goal>compile</goal></goals>
+            <configuration>
+              <mainClass>pc.page.Main</mainClass>
+              <targetType>WEBASSEMBLY_GC</targetType>
+              <targetDirectory>${project.basedir}/../target/page/wasm</targetDirectory>
+              <targetFileName>game.wasm</targetFileName>
+              <minifying>true</minifying>
+              <optimizationLevel>ADVANCED</optimizationLevel>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- TeaVM's loader for the module, target/page/wasm/wasm-gc-module-runtime.min.js -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <id>loader</id>
+            <phase>process-classes</phase>
+            <goals><goal>unpack</goal></goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.teavm</groupId>
+                  <artifactId>teavm-core</artifactId>
+                  <version>${teavm.version}</version>
+                  <includes>org/teavm/backend/wasm/wasm-gc-module-runtime.min.js</includes>
+                  <outputDirectory>${project.basedir}/../target/page/wasm</outputDirectory>
+                  <fileMappers>
+                    <org.codehaus.plexus.components.io.filemappers.FlattenFileMapper/>
+                  </fileMappers>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
