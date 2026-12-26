@@ -21,25 +21,19 @@ after(async () => {
   server?.close();
 });
 
-// Runs in the page before it starts: looks at the pixels of every picture right after it was drawn, in real time.
+// Runs in the page before it starts: looks at the pixels of every picture right after it was drawn, in real time. Right
+// after is when the function that drew it is done, whether that was for a frame or for a change of size: once the browser
+// has shown a picture it empties the canvas's memory, so a look in the next frame finds black where the screen has none.
 function watchPictures() {
   window.pictures = [];
   window.refreshes = [];
-  let gl = null;
-  const { drawElements } = WebGLRenderingContext.prototype;
-  WebGLRenderingContext.prototype.drawElements = function (...args) {
-    gl = this;
-    drawElements.apply(this, args);
-  };
-  const { requestAnimationFrame: real } = window;
-  window.requestAnimationFrame = (callback) => real((time) => {
-    callback(time);
-    window.refreshes.push(performance.now());
-    if (!gl) return;
+  let changed = null;
+  function look() {
+    const gl = changed;
+    changed = null;
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
     const pixels = new Uint8Array(width * height * 4);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    gl = null;
     let lit = 0;
     let sum = 0;
     for (let i = 0; i < pixels.length; i += 4) {
@@ -48,6 +42,33 @@ function watchPictures() {
       sum = (sum * 31 + brightest) % 4294967296;
     }
     window.pictures.push({ at: performance.now(), lit: lit / (width * height), sum });
+  }
+  function change(gl) {
+    if (!changed) queueMicrotask(look);
+    changed = gl;
+  }
+  for (const name of ['clear', 'drawElements']) {
+    const draw = WebGLRenderingContext.prototype[name];
+    WebGLRenderingContext.prototype[name] = function (...args) {
+      draw.apply(this, args);
+      change(this);
+    };
+  }
+  // A new size makes the canvas black until something is drawn again.
+  for (const name of ['width', 'height']) {
+    const { get, set } = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, name);
+    Object.defineProperty(HTMLCanvasElement.prototype, name, {
+      get,
+      set(value) {
+        set.call(this, value);
+        change(this.getContext('webgl'));
+      },
+    });
+  }
+  const { requestAnimationFrame: real } = window;
+  window.requestAnimationFrame = (callback) => real((time) => {
+    callback(time);
+    window.refreshes.push(performance.now());
   });
 }
 
