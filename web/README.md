@@ -25,6 +25,49 @@ of that file.
 | Escape | pause and continue |
 | R | restart, on the death screen |
 
+## Watch the bot play
+
+`bot/` beside the game (`.../pixel-starship/bot/`, with the slash at the end) is a page where a trained bot plays the real
+game: same art, sound and rules, built by the same command. Nothing runs on a server.
+
+- **Live run**: the bot's network decides in the browser. It looks 10 times a second (every 6 frames) and what it chooses
+  works 6 frames later, with the same keys and speed as a player's keyboard, as in its training. Every run is new and has
+  every shop upgrade. Its first 80 to 120 seconds are quiet, so they are really played, but shown at high speed. That takes
+  at most 10 seconds; a device that has not got to the first enemy by then goes on at normal speed from where it is.
+- **Recorded best**: the keys of its best of 100 runs without any upgrade, seed 17: 20570 points, 5:42 at normal speed. Its
+  record with every upgrade is 498760, but that is 2 h 18 min long and has to be played from the start.
+- Speeds 1, 4, 16 and 64. A device that cannot keep up plays slower and says how fast it is. Click the picture, or press
+  Escape, to pause; R starts again.
+- To start quickly, the page leaves out the pictures of the menus and the shop (`NOT_NEEDED` in `main.js`) and loads the
+  music after the first picture. `test/bot-start.test.mjs` fails when the picture is black or stands still at the start, after
+  a restart, after a death or in the recording, also on a processor 6 times as slow.
+
+**Tested** in Chromium on Linux with software drawing, with a mouse, and with touch on a phone-sized screen that Chromium
+imitates. **Not tested**: real phones and tablets (Android or iPhone), Safari, Firefox, and other browsers.
+
+**The player's saved data is safe from it.** The page never uses the browser's storage; the game gets a save that only exists
+while the page is open. `test/bot.test.mjs` checks this with a filled save.
+
+| | |
+|---|---|
+| `src/main/webapp/bot/bot.json` | the trained weights, exactly as the training exports them |
+| `src/main/webapp/bot/best-run.json` | the recorded run |
+| `src/main/webapp/bot/js/features.js` | the bot's whole input: 176 numbers made from what is on the screen |
+| `src/main/webapp/bot/js/policy.js` | the network, and the check that `bot.json` fits this page |
+| `src/main/webapp/bot/js/run.js`, `main.js`, `panel.js` | when the bot looks and presses, the page, its buttons |
+| `src/main/java/web/BotMain.java`, `web/bot`, `web/build/BotCalls.java` | the game for this page, a program of its own (`bot/js/game.js`), so the normal game's file stays the same |
+
+`BotCalls` lets the two random generators the game keeps for good start again with each run, or a recording could only be
+played once. `BurntOut` takes finished sparks out of a list where the original leaves thousands; nothing looks different, but
+fast speeds need it.
+
+**A better bot.** The training is not in this branch (ticket #4, `rl/`). Replace `bot.json` with the new export. The page
+checks format, size and the examples in the file, and says what is wrong if they do not fit. If the input has changed, change
+`features.js` with it. The tests compare with the old bot, so also replace
+- `test/data/training-looks.jsonl`: one of the export's `examples` per line, as many as you like, at least 5;
+- `test/data/training-run-upgraded.json`: a recording of the new bot with every upgrade, 15000 frames or more;
+- `best-run.json`: a recording of a whole run of the new bot. The scores of the old one are also in the tests and above.
+
 ## How it fits together
 
 - `src/main/java/android`, `javax`, `com/google`: small stand-ins for the Android classes the game calls. The two
@@ -82,4 +125,10 @@ From the browser version, in `report/`.
 | ![Menu](report/menu.png) | ![Run](report/run.png) |
 | ![Upgrades](report/shop-upgrades.png) | ![Visuals](report/shop-visuals.png) |
 | ![Death](report/death.png) | |
+| ![The bot, live](report/bot-live.png) | ![The recorded run is over](report/bot-recorded-end.png) |
+| ![The bot on a phone](report/bot-phone.png) | |
 | ![Halloween menu](report/halloween-menu.png) | ![Halloween run](report/halloween-run.png) |
+
+The first seconds of a visit to the bot page once it has loaded, before and after the black start was fixed, on a busy computer:
+
+![Before and after](report/bot-start-before-after.png)

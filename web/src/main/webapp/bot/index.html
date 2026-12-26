@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The pictures, the music and most of the page's code are the game's own, one folder up. -->
+<base href="../">
+<title>Pixel Starship: watch the bot play</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="drawable/bot1_0.png">
+<link rel="stylesheet" href="bot/style.css">
+<link rel="modulepreload" href="bot/js/game.js">
+<script type="module" src="bot/js/main.js"></script>
+</head>
+<body>
+<header>
+  <h1><img src="drawable/bot1_0.png" alt=""><span id="who">A bot is playing</span></h1>
+  <a href="./">Play it yourself</a>
+</header>
+
+<main id="stage">
+  <canvas id="screen" aria-label="The game, played by a bot"></canvas>
+  <p id="skipping" hidden>Skipping the quiet start &#9654;&#9654;</p>
+  <div id="cover">
+    <p id="cover-title">Loading&hellip;</p>
+    <p id="cover-text"></p>
+    <button id="cover-button" hidden></button>
+  </div>
+</main>
+
+<section id="panel" aria-label="The run">
+  <div id="numbers">
+    <div><span class="label">Score</span><output id="score">0</output></div>
+    <div><span class="label">Time</span><output id="time">0:00</output></div>
+    <div><span class="label">Shield</span><output id="shield"></output></div>
+    <div id="keys-box"><span class="label">Keys</span><div id="keys" role="img" aria-label="The keys the bot holds"></div></div>
+  </div>
+
+  <div id="controls">
+    <div class="group" role="group" aria-label="What to watch">
+      <button id="live" aria-pressed="true">Live run</button>
+      <button id="recorded" aria-pressed="false">Recorded best</button>
+    </div>
+    <div class="group" role="group" aria-label="Speed" id="speeds"></div>
+    <div class="group">
+      <button id="restart">Restart</button>
+      <button id="pause">Pause</button>
+      <button id="sound">Sound on</button>
+    </div>
+  </div>
+
+  <div id="about">
+    <ul id="upgrades" aria-label="Upgrades that are on"></ul>
+    <p id="note"></p>
+  </div>
+</section>
+<noscript><p>Pixel Starship needs JavaScript.</p></noscript>
+</body>
+</html>

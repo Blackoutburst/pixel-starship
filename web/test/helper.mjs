@@ -94,8 +94,9 @@ const contexts = new Map();
  * @param hz screen refresh rate for virtual time; null for the browser's own animation frames
  * @param music false leaves the tracks out: decoding them is most of the time a page needs to start
  * @param date what day the page believes it is
+ * @param ready what the page sets on window once the game runs
  */
-export async function open(browser, url, { files = {}, hz = 60, seed = 1, date = null, music = false, context: options = {} } = {}) {
+export async function open(browser, url, { files = {}, hz = 60, seed = 1, date = null, music = false, context: options = {}, ready = 'pixelStarship' } = {}) {
   // Pages with the same options share the browser's cache; only one of them can be open at a time.
   const key = JSON.stringify(options);
   if (!contexts.has(key)) {
@@ -120,7 +121,7 @@ export async function open(browser, url, { files = {}, hz = 60, seed = 1, date =
   }, files);
   await page.goto(url);
   // Not on animation frames, which stand still in virtual time.
-  await page.waitForFunction(() => window.pixelStarship, null, { polling: 50, timeout: 15000 }).catch(() => {
+  await page.waitForFunction((name) => window[name], ready, { polling: 50, timeout: 15000 }).catch(() => {
     throw new Error(`The game did not start: ${errors.join('; ')}`);
   });
   return new Game(page, context, hz, errors, requests);

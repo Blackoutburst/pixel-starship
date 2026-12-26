@@ -34,9 +34,12 @@ export class Screen {
   #canvas;
   #pictures = new Map(); // name -> { image, x, y }
   #sheetHeight = 0;
+  #room;
 
-  constructor(canvas, width, height) {
+  // `room` gives the width and height the picture may take up: the whole window, unless the page says otherwise.
+  constructor(canvas, width, height, room = () => [innerWidth, innerHeight]) {
     this.#canvas = canvas;
+    this.#room = room;
     this.width = width;
     this.height = height;
     const options = { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' };
@@ -86,9 +89,10 @@ export class Screen {
     this.fit();
   }
 
-  // As large as the window allows, at the window's own resolution so the pixel art stays sharp.
+  // As large as the room allows, at the window's own resolution so the pixel art stays sharp.
   fit() {
-    const scale = Math.min(innerWidth / this.width, innerHeight / this.height);
+    const [roomWidth, roomHeight] = this.#room();
+    const scale = Math.min(roomWidth / this.width, roomHeight / this.height);
     const width = Math.max(1, Math.round(this.width * scale));
     const height = Math.max(1, Math.round(this.height * scale));
     this.#canvas.style.width = `${width}px`;
