@@ -200,7 +200,9 @@ The bot's own thinking comes on top.
   and Slick from `legacy/libs`, on a virtual 1920x1080 screen. Only `Loader.java` is replaced (one unused method does not compile as
   decompiled), and keys, clock and seeds are ours. After **every frame** all positions to the last bit, hits, shields, power and score are compared.
   Four runs, 21400 frames, no difference: one with a death and a restart on R (5000), two helped ones (6000 each) up to x 94464 with ultimate power, added
-  waves and the giant ship firing, and one that stands still (4400): on the left, where the first burst misses its own spot, then in the middle, where the second hits. It draws in software at about 20 frames per second. What starts beyond that x, such as the power downs, was only checked by the rule tests.
+  waves and the giant ship firing, and one that stands still (4400): on the left, where the first burst misses its own spot, then in the middle, where the second hits. It draws in software at 5 to 20 frames per second, by how busy the computer is. What starts beyond that x, such as the power downs, was only checked by the rule tests.
+- **On a busy computer** the comparison takes longer, but nothing else changes: it counts frames, not time. The limits only end a program that hangs: 180 s without a new frame, also at the
+  start (`STALL`), 2 hours in all (`LIMIT`), 5 minutes for the browser to start. A wrong frame, a window that does not open and a failed part each end `test.sh` with an error.
 - **The browser.** `browser/test/same.mjs` plays 30000 frames, up to x 228229, in Chromium 131: the same after every frame, 24466 frames per second. WebAssembly and not
   JavaScript, because TeaVM's JavaScript has no 32-bit floats. It needs WebAssembly GC and the final form of WebAssembly exceptions. Chromium 131 needs
   `--experimental-wasm-exnref` for the second; newer browsers should have it, which the watch page has to check.
