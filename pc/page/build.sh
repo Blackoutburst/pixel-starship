@@ -25,7 +25,7 @@ javac -nowarn --release 17 -encoding UTF-8 -cp "$out/classes:$out/lib/teavm-jso-
 mvn -q -B -f pom.xml process-classes
 page=$site/pc-bot
 rm -rf "$page"
-mkdir -p "$page/res" "$page/song"
+mkdir -p "$page/res"
 cp -r site/. "$page/"
 cp "$out/wasm/game.wasm" "$out/wasm/wasm-gc-module-runtime.min.js" "$page/js/"
 java build/FontPicture.java ../../legacy/res/font.ttf "$page/res/font.png" "$page/res/font.json"

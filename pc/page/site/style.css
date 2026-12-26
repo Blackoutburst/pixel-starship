@@ -1,0 +1,46 @@
+/* Only what the existing bot page's style sheet (bot/style.css) does not have. */
+
+/* The item pictures are 4x4 steps of a movement; this shows the first. */
+#upgrades .picture {
+  width: 20px;
+  height: 20px;
+  background-size: 400% 400%;
+  image-rendering: pixelated;
+}
+
+#upgrades {
+  min-height: 20px;
+}
+
+#upgrades li.found {
+  color: #6fe08a;
+}
+
+#upgrades li.lost {
+  color: var(--fire);
+}
+
+/* The game writes "Game Over" in the middle itself. */
+#cover.low {
+  justify-content: flex-end;
+  background: none;
+}
+
+@media (max-height: 520px), (max-width: 700px) {
+  #cover.low {
+    padding: 6px;
+    gap: 2px;
+  }
+
+  #cover.low #cover-title {
+    font-size: 16px;
+  }
+
+  #cover.low #cover-text {
+    font-size: 12px;
+  }
+
+  #cover.low #cover-button {
+    min-height: 32px;
+  }
+}
