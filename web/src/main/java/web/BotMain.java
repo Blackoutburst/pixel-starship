@@ -8,6 +8,7 @@ import com.blackoutburst.pixelstarship.Entity.EntityManager;
 import com.blackoutburst.pixelstarship.Entity.KeyboardShip;
 import com.blackoutburst.pixelstarship.Game.GameCore;
 import com.blackoutburst.pixelstarship.Game.MainActivity;
+import com.blackoutburst.pixelstarship.Particles.BurntOut;
 import com.blackoutburst.pixelstarship.Particles.ParticlesManager;
 import com.blackoutburst.pixelstarship.Projectiles.Projectiles;
 import com.blackoutburst.pixelstarship.Projectiles.ProjectilesManager;
@@ -83,6 +84,7 @@ public final class BotMain implements BotGame {
     @Override
     public void tick(int right, int down, boolean slow, boolean draw) {
         Gl.INSTANCE.drawing = draw;
+        BurntOut.remove();
         activity.gameView.runQueue();
         keyboardShip.beforeFrame(right, down, slow);
         shipCamera = GameCore.xCamera;

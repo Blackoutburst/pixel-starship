@@ -1,0 +1,379 @@
+:root {
+  --night: #07080d;
+  --panel: #11141f;
+  --line: #2a3047;
+  --text: #e8ecf8;
+  --quiet: #9aa4c0;
+  --ship: #45a0ff;
+  --fire: #ff9a3d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--night);
+  color: var(--text);
+  font: 15px/1.4 ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 16px;
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+}
+
+h1 img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+a {
+  color: var(--ship);
+  white-space: nowrap;
+  padding: 8px 0;
+}
+
+#stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: 160px;
+  cursor: pointer;
+}
+
+#screen {
+  display: block;
+}
+
+#skipping {
+  position: absolute;
+  bottom: 6%;
+  margin: 0;
+  padding: 4px 12px;
+  background: #000a;
+  color: var(--fire);
+}
+
+#cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  background: #05060cb8;
+}
+
+#cover p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+#cover-title {
+  font-size: clamp(20px, 4vmin, 36px);
+  font-weight: bold;
+}
+
+#panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 28px;
+  align-items: center;
+  padding: 10px 16px 12px;
+  background: var(--panel);
+  border-top: 2px solid var(--line);
+}
+
+#numbers {
+  display: flex;
+  gap: 24px;
+}
+
+.label {
+  display: block;
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+output {
+  display: block;
+  font-size: 22px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#score {
+  min-width: 7ch;
+}
+
+#time {
+  min-width: 5ch;
+}
+
+#shield {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 31px;
+}
+
+#shield i {
+  width: 7px;
+  height: 18px;
+  background: var(--line);
+}
+
+#shield i.on {
+  background: var(--ship);
+}
+
+#shield:empty::after {
+  content: "none";
+  font-size: 15px;
+  font-weight: normal;
+}
+
+#keys {
+  display: grid;
+  grid-template-columns: repeat(3, 9px);
+  gap: 2px;
+}
+
+#keys i {
+  height: 9px;
+  background: var(--line);
+}
+
+#keys i.on {
+  background: var(--fire);
+}
+
+/* No key held. */
+#keys i.stay {
+  background: var(--quiet);
+}
+
+#controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: flex-end;
+}
+
+.group {
+  display: flex;
+  gap: 2px;
+}
+
+button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--line);
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #3a4362;
+}
+
+button[aria-pressed="true"] {
+  background: var(--ship);
+  color: #04101f;
+  font-weight: bold;
+}
+
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--fire);
+  outline-offset: 2px;
+}
+
+#sound {
+  min-width: 11.5ch;
+}
+
+#pause {
+  min-width: 11ch;
+}
+
+#about {
+  grid-column: 1 / -1;
+}
+
+#upgrades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#upgrades li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+#upgrades img {
+  width: 20px;
+  height: 20px;
+  image-rendering: pixelated;
+}
+
+#note {
+  margin: 4px 0 0;
+  min-height: 1.4em;
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+/* A phone held upright: the picture on top, everything else below it at full width. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  #stage {
+    aspect-ratio: 16 / 9;
+  }
+
+  #panel {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 16px;
+  }
+
+  #numbers {
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  #controls {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .group button {
+    flex: 1;
+    min-height: 48px;
+    padding: 0 4px;
+  }
+
+}
+
+/* A phone on its side: the picture on the left, the controls on the right. */
+@media (max-height: 520px) and (orientation: landscape) {
+  body {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 236px;
+  }
+
+  header {
+    flex-wrap: wrap;
+    grid-column: 2;
+    gap: 0 12px;
+    padding: 4px 10px;
+    background: var(--panel);
+  }
+
+  h1 {
+    font-size: 14px;
+    gap: 6px;
+  }
+
+  h1 img {
+    width: 20px;
+    height: 20px;
+  }
+
+  a {
+    padding: 2px 0;
+    font-size: 13px;
+  }
+
+  #stage {
+    grid-row: 1 / 3;
+    grid-column: 1;
+  }
+
+  #panel {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 4px 10px 8px;
+    border: 0;
+    overflow-y: auto;
+  }
+
+  #numbers {
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  output {
+    font-size: 15px;
+  }
+
+  #score, #time {
+    min-width: 0;
+  }
+
+  #shield {
+    gap: 1px;
+    height: 21px;
+  }
+
+  #shield i {
+    width: 4px;
+    height: 14px;
+  }
+
+  #controls {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .group button {
+    flex: 1;
+    min-width: 0;
+    padding: 0 2px;
+    font-size: 13px;
+  }
+}
