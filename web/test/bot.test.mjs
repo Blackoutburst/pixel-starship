@@ -85,12 +85,13 @@ test('a visit starts with the bot already fighting, with every upgrade, and each
   assert.ok((await state(game)).skipping);
   assert.ok(await game.page.locator('#skipping').isVisible());
   const first = await playUntil(game, ({ skipping }) => !skipping);
-  assert.ok(first.score >= 4900 && first.score <= 7200, `stopped skipping at ${first.score}`);
+  // To the first enemy at full speed, or for 10 seconds when the computer running the test is too busy to get there.
+  assert.ok(first.score <= 7200 && (first.score >= 4900 || first.skippingFor >= 10000), `stopped skipping at ${first.score}`);
   assert.equal(first.dying, false);
   await game.frames(1);
   assert.equal(await game.page.locator('#skipping').isVisible(), false);
   assert.equal(await text(game, '#who'), 'A bot is playing, live');
-  assert.match(await text(game, '#note'), /^Every run is new\. The first 1:\d\d went by at high speed\.$/);
+  assert.match(await text(game, '#note'), /^Every run is new\. The first \d:\d\d went by at high speed\.$/);
   for (const upgrade of ['Laser power 10/10', 'Shield 10/10', 'Shield pickups', 'Bouncing laser 2/2', 'Piercing laser', 'Coin magnet']) {
     assert.ok((await text(game, '#upgrades')).includes(upgrade), upgrade);
   }

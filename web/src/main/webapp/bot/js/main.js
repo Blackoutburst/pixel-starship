@@ -138,7 +138,7 @@ function start() {
       window.pixelStarshipBot = {
         begin,
         state: () => ({
-          live, speed, paused, skipping, broken, score: run?.score, shield: run?.shield, held: run?.held,
+          live, speed, paused, skipping, skippingFor, broken, score: run?.score, shield: run?.shield, held: run?.held,
           dying: run?.dying, over: run?.over, files: { ...files }, audible: music.audible(),
         }),
       };

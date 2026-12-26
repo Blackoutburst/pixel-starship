@@ -32,11 +32,18 @@ game: same art, sound and rules, built by the same command. Nothing runs on a se
 
 - **Live run**: the bot's network decides in the browser. It looks 10 times a second (every 6 frames) and what it chooses
   works 6 frames later, with the same keys and speed as a player's keyboard, as in its training. Every run is new and has
-  every shop upgrade. Its first 80 to 120 seconds are quiet, so they are really played, but at high speed while the page opens.
+  every shop upgrade. Its first 80 to 120 seconds are quiet, so they are really played, but shown at high speed. That takes
+  at most 10 seconds; a device that has not got to the first enemy by then goes on at normal speed from where it is.
 - **Recorded best**: the keys of its best of 100 runs without any upgrade, seed 17: 20570 points, 5:42 at normal speed. Its
   record with every upgrade is 498760, but that is 2 h 18 min long and has to be played from the start.
 - Speeds 1, 4, 16 and 64. A device that cannot keep up plays slower and says how fast it is. Click the picture, or press
   Escape, to pause; R starts again.
+- To start quickly, the page leaves out the pictures of the menus and the shop (`NOT_NEEDED` in `main.js`) and loads the
+  music after the first picture. `test/bot-start.test.mjs` fails when the picture is black or stands still at the start, after
+  a restart, after a death or in the recording, also on a processor 6 times as slow.
+
+**Tested** in Chromium on Linux with software drawing, with a mouse, and with touch on a phone-sized screen that Chromium
+imitates. **Not tested**: real phones and tablets (Android or iPhone), Safari, Firefox, and other browsers.
 
 **The player's saved data is safe from it.** The page never uses the browser's storage; the game gets a save that only exists
 while the page is open. `test/bot.test.mjs` checks this with a filled save.
@@ -121,3 +128,7 @@ From the browser version, in `report/`.
 | ![The bot, live](report/bot-live.png) | ![The recorded run is over](report/bot-recorded-end.png) |
 | ![The bot on a phone](report/bot-phone.png) | |
 | ![Halloween menu](report/halloween-menu.png) | ![Halloween run](report/halloween-run.png) |
+
+The first seconds of a visit to the bot page, before and after the black start was fixed:
+
+![Before and after](report/bot-start-before-after.png)
