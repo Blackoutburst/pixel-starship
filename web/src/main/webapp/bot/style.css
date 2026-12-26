@@ -298,7 +298,9 @@ button:focus-visible, a:focus-visible {
     gap: 16px;
   }
 
+  /* A long score, a time over an hour and a full shield together are wider than a phone: the row wraps instead of reaching out of the window. */
   #numbers {
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 10px;
   }
@@ -371,6 +373,7 @@ button:focus-visible, a:focus-visible {
   }
 
   #numbers {
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 6px;
   }

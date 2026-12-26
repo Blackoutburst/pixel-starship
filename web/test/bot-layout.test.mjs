@@ -28,6 +28,21 @@ async function open(viewport, mobile = true) {
   return page;
 }
 
+// The widest the score row gets: a 7 digit score, a time over an hour, ten shield pips, every key lit. The running game would overwrite it,
+// so the width is measured in the same turn.
+const WIDEST = `
+  document.getElementById('score').textContent = '9,999,999';
+  document.getElementById('time').textContent = '12:59:59';
+  document.getElementById('shield').replaceChildren(...Array.from({ length: 10 }, () => Object.assign(document.createElement('i'), { className: 'on' })));
+  document.querySelectorAll('#keys i').forEach((key) => key.classList.add('on'));
+`;
+const widest = (page) => page.evaluate((code) => {
+  new Function(code)();
+  const box = document.getElementById('numbers').getBoundingClientRect();
+  const right = Math.max(...[...document.querySelectorAll('#numbers *')].map((e) => e.getBoundingClientRect().right));
+  return { right, wide: document.documentElement.scrollWidth - innerWidth, width: innerWidth, box: box.right };
+}, WIDEST);
+
 const setTexts = (page, long) => page.evaluate((text) => {
   document.getElementById('how').textContent = text.how;
   document.getElementById('note').textContent = text.note;
@@ -38,8 +53,12 @@ const setTexts = (page, long) => page.evaluate((text) => {
 async function check(page, name) {
   const { stage, screen, numbers, shown, last, wide } = await page.evaluate(async () => {
     const box = (id) => document.getElementById(id).getBoundingClientRect().toJSON();
-    window.scrollTo(0, 1e6);
-    await new Promise((done) => setTimeout(done, 50));
+    // The game fills in the upgrades and pictures while it loads and the page grows: scroll to the end until it stays there.
+    for (let i = 0, was = -1; i < 40 && was !== document.documentElement.scrollHeight; i++) {
+      was = document.documentElement.scrollHeight;
+      window.scrollTo(0, 1e6);
+      await new Promise((done) => setTimeout(done, 50));
+    }
     const last = document.getElementById('how').getBoundingClientRect().bottom;
     return {
       stage: box('stage'), screen: box('screen'), numbers: box('numbers'), last, wide: document.documentElement.scrollWidth - innerWidth,
@@ -51,6 +70,9 @@ async function check(page, name) {
   assert.ok(last <= await page.evaluate(() => innerHeight) + 1, `${name}: the end of the page is out of reach (${last})`);
   assert.ok(wide <= 0, `${name}: ${wide} pixels too wide`);
   assert.ok(shown.height > 0);
+  const full = await widest(page);
+  assert.ok(full.right <= full.width + 0.5, `${name}: with the widest content the row ends at ${full.right} in a ${full.width} pixel window`);
+  assert.ok(full.wide <= 0, `${name}: with the widest content the page is ${full.wide} pixels too wide`);
 }
 
 test('upright phones: the score row stands below the picture, fresh and after a resize', async () => {
