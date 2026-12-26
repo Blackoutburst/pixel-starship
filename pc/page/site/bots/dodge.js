@@ -29,7 +29,8 @@ function choose(view) {
   let [shipX, shipY] = [900, 495];
   for (let i = 0; i < count * FIELDS; i += FIELDS) {
     const kind = things[i];
-    const thing = { kind, x: things[i + 1], y: things[i + 2], w: things[i + 3], h: things[i + 4], hits: things[i + 5], dx: things[i + 6], dy: things[i + 7] };
+    const thing = { kind, x: things[i + 1], y: things[i + 2], w: things[i + 3], h: things[i + 4], hits: things[i + 5], dx: things[i + 6], dy: things[i + 7],
+      slackX: Math.abs(things[i + 6]) * STEP / 2, slackY: Math.abs(things[i + 7]) * STEP / 2, met: 0 };
     if (kind === SHIP) [shipX, shipY] = [thing.x, thing.y];
     else if (kind === ROCK || kind === ENEMY_SHOT || kind === GIANT_SHOT || kind === POWER_DOWN) dangers.push(thing);
     else if (kind >= POWER_UP && kind <= X_POINT) wanted.push(thing);
@@ -52,10 +53,15 @@ function choose(view) {
   return best | KEYS.FIRE;
 }
 
+// How good a way is: one direction held for some frames, then staying there. This is nearly all of the bot's time, so it makes no new objects.
+let ways = 0;
 function way(view, x, y, dx, dy, hold, dangers, wanted, targets, walls, lowest) {
-  const [left, right, top, bottom] = walls ? [250, 1750, 62, 1018 - SIZE] : [0, WIDTH - SIZE, 0, HEIGHT - SIZE];
+  const left = walls ? 250 : 0;
+  const right = walls ? 1750 : WIDTH - SIZE;
+  const top = walls ? 62 : 0;
+  const bottom = walls ? 1018 - SIZE : HEIGHT - SIZE;
+  const number = ++ways; // marks what this way has already met
   let cost = 0;
-  const hit = new Set();
   for (let t = STEP; t <= LAST; t += STEP) {
     if (t <= hold) {
       x = Math.max(Math.min(x, left), Math.min(Math.max(x, right), x + dx * STEP));
@@ -64,28 +70,31 @@ function way(view, x, y, dx, dy, hold, dangers, wanted, targets, walls, lowest) 
       if (walls && x < left) cost += 3000 / t;
       y = Math.max(0, Math.min(HEIGHT - SIZE, y));
     }
-    for (const thing of dangers) {
-      if (hit.has(thing)) continue;
-      const [thingX, thingY] = [thing.x + thing.dx * t, thing.y + thing.dy * t];
+    for (let i = 0; i < dangers.length; i++) {
+      const thing = dangers[i];
+      if (thing.met === number) continue;
+      const thingX = thing.x + thing.dx * t;
+      const thingY = thing.y + thing.dy * t;
       if (thing.kind === POWER_DOWN) {
         if (x + SIZE > thingX && x < thingX + thing.w && y + SIZE > thingY && y < thingY + thing.h) {
-          hit.add(thing);
+          thing.met = number;
           cost += 400;
         }
         continue;
       }
-      // Between two steps things move too.
-      const [slackX, slackY] = [Math.abs(thing.dx) * STEP / 2, Math.abs(thing.dy) * STEP / 2];
-      if (x + HIT_TO > thingX - slackX && x + HIT_FROM < thingX + thing.w + slackX && y + HIT_TO > thingY - slackY && y + HIT_FROM < thingY + thing.h + slackY) {
-        hit.add(thing);
+      // Between two steps things move too: that is the slack.
+      if (x + HIT_TO > thingX - thing.slackX && x + HIT_FROM < thingX + thing.w + thing.slackX
+        && y + HIT_TO > thingY - thing.slackY && y + HIT_FROM < thingY + thing.h + thing.slackY) {
+        thing.met = number;
         cost += (view.shield ? 700 : 3000) * (1 + 6 / t);
       }
     }
-    for (const thing of wanted) {
-      if (hit.has(thing)) continue;
-      const [thingX, thingY] = [thing.x + thing.dx * t, thing.y];
-      if (x + SIZE - 5 > thingX && x + 5 < thingX + thing.w && y + SIZE - 5 > thingY && y + 5 < thingY + thing.h) {
-        hit.add(thing);
+    for (let i = 0; i < wanted.length; i++) {
+      const thing = wanted[i];
+      if (thing.met === number) continue;
+      const thingX = thing.x + thing.dx * t;
+      if (x + SIZE - 5 > thingX && x + 5 < thingX + thing.w && y + SIZE - 5 > thing.y && y + 5 < thing.y + thing.h) {
+        thing.met = number;
         cost -= worth(view, thing.kind) * (1 - t / 400);
       }
     }
@@ -94,11 +103,13 @@ function way(view, x, y, dx, dy, hold, dangers, wanted, targets, walls, lowest) 
   if (view.cross === 2) cost += beams(view, x, y);
   // Where it ends: where there is time to react, near what it wants, and where its shots hit something.
   cost += Math.abs(x - 560) * 0.02 + Math.abs(y - 495) * 0.02;
-  for (const thing of wanted) {
+  for (let i = 0; i < wanted.length; i++) {
+    const thing = wanted[i];
     if (thing.x > x) cost += Math.min(400, Math.abs(thing.y + thing.h / 2 - y - SIZE / 2)) * worth(view, thing.kind) * 0.0025;
   }
   let nearest = 400;
-  for (const thing of targets) {
+  for (let i = 0; i < targets.length; i++) {
+    const thing = targets[i];
     if (thing.x > x + SIZE) nearest = Math.min(nearest, Math.abs(thing.y + thing.h / 2 - y - SIZE / 2) + (thing.kind === ROCK ? 80 : 0));
   }
   return cost + nearest * 0.08;

@@ -15,13 +15,19 @@ export async function loadGame(screen, sound) {
     letterHeight: () => font.height,
     sound,
   };
-  const { exports: game } = await load(url('game.wasm'));
+  const { exports: game } = await load(url('game.wasm'), { installImports: withoutTraces });
   game.start(1, 0); // makes it ask for its pictures
   await screen.load(names.map((path) => {
     const name = path.replace('res/', '');
     return NOT_NEEDED.has(name) ? null : url(`../res/${name}.png`);
   }));
   return game;
+}
+
+// The legacy code takes finished shots out of its lists while going through them and catches the exception, many times a second
+// (ProjectilesManager.java:35-42). TeaVM writes down where each one came from, which took most of the time of a frame. Nobody reads that here.
+export function withoutTraces(imports) {
+  imports.teavm.takeStackTrace = () => ({ getStack: () => [] });
 }
 
 // Pictures of the menu, the computer player and another light setting. The page does not have them.
