@@ -2,6 +2,9 @@
 # Compares the simulation with Blackout's own program, whole: every legacy file but two, the real LWJGL and Slick, a window with OpenGL.
 # Arguments: traces made by pc.Trace. Needs Xvfb with software OpenGL.
 # JAVA_OPTIONS="-Dlight=1 -Dshots=100,200 -DshotsTo=/some/folder" also saves pictures, with one of the game's light settings.
+#
+# Nothing here depends on how fast the computer is: what is compared counts frames. The limits only end a program that hangs. STALL: seconds without
+# a new frame, also at the start (180). LIMIT: seconds for one trace in all (7200); it draws 10 to 20 frames per second.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 here=$PWD
@@ -23,12 +26,21 @@ for trace in "$@"; do
     # -displayfd lets the server pick a free number itself.
     Xvfb -displayfd 3 -screen 0 1920x1080x24 +extension GLX +extension RANDR 3> display 2> xvfb.log &
     screen=$!
-    until [ -s display ]; do sleep 0.1; done
+    trap 'kill $screen 2> /dev/null || true' EXIT
+    waited=0
+    until [ -s display ]; do
+      if ! kill -0 $screen 2> /dev/null || [ $((waited += 1)) -gt $((${STALL:-180} * 10)) ]; then
+        echo "$trace: Xvfb did not start"
+        cat xvfb.log
+        exit 1
+      fi
+      sleep 0.1
+    done
     result=0
-    LP_NUM_THREADS=2 vblank_mode=0 DISPLAY=:$(cat display) timeout -s KILL "${LIMIT:-90}" java ${JAVA_OPTIONS:-} -Djava.library.path="$legacy/libs/linux" -cp "$out:$jars:$legacy" \
+    LP_NUM_THREADS=2 vblank_mode=0 DISPLAY=:$(cat display) timeout -s KILL "${LIMIT:-7200}" java ${JAVA_OPTIONS:-} -Djava.library.path="$legacy/libs/linux" -cp "$out:$jars:$legacy" \
       ref.Original "$here/$trace" > log 2>&1 || result=$?
-    kill $screen
-    tail -${LINES_SHOWN:-3} log
+    tail -n "${LINES_SHOWN:-3}" log
+    if [ $result = 137 ]; then echo "$trace: ended after LIMIT, ${LIMIT:-7200} s"; fi
     exit $result
   ) &
   pids+=($!)

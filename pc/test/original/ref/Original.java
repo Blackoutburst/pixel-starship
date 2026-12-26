@@ -48,17 +48,21 @@ public final class Original {
         System.exit(1);
     }
 
-    /** Ends the program when nothing happens any more, instead of waiting for ever. */
+    /**
+     * Ends the program when nothing happens any more, instead of waiting for ever. A busy computer is not a stuck program: opening the window
+     * alone can take more than 8 seconds there. So the wait is long; it costs nothing unless the program is really stuck.
+     */
     private static void watch(Thread main) {
+        long wait = 1000L * Integer.parseInt(System.getenv().getOrDefault("STALL", "180"));
         for (int before = -1; frames != before; ) {
             before = frames;
             try {
-                Thread.sleep(40000);
+                Thread.sleep(wait);
             } catch (InterruptedException e) {
                 return;
             }
         }
-        System.out.println("Stuck: frame " + frames + ", in the menu " + EntityManager.InMenu + ", at button " + MenuKeyboard.position + ", calls " + menuCalls);
+        System.out.println("Stuck: no new frame in " + wait / 1000 + " s, frame " + frames + ", in the menu " + EntityManager.InMenu + ", at button " + MenuKeyboard.position + ", calls " + menuCalls);
         for (StackTraceElement at : main.getStackTrace()) {
             System.out.println("    " + at);
         }

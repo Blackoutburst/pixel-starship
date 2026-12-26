@@ -14,7 +14,7 @@ public final class RulesTest {
     private static int checks;
     private static int failed;
 
-    private static void check(String rule, Object expected, Object measured) {
+    static void check(String rule, Object expected, Object measured) {
         checks++;
         boolean same = expected.equals(measured);
         failed += same ? 0 : 1;
@@ -50,7 +50,7 @@ public final class RulesTest {
         end();
     }
 
-    private static void end() {
+    static void end() {
         java.lang.System.out.println(checks + " checks, " + failed + " wrong");
         java.lang.System.exit(failed == 0 ? 0 : 1);
     }
@@ -115,18 +115,18 @@ public final class RulesTest {
     }
 
     /** Takes away everything but the two ships. */
-    private static void empty() {
+    static void empty() {
         EntityManager.asteroids.clear();
         EntityManager.Enemy.clear();
         EntityManager.Items.clear();
     }
 
-    private static void quiet(long seed) {
+    static void quiet(long seed) {
         ExtraGame.start(seed);
         empty();
     }
 
-    private static int framesUntil(int limit, int keys, IntPredicate done) {
+    static int framesUntil(int limit, int keys, IntPredicate done) {
         for (int i = 1; i <= limit; i++) {
             ExtraGame.frame(keys);
             if (done.test(i)) {
@@ -137,7 +137,7 @@ public final class RulesTest {
     }
 
     /** Flies on as if the camera was here. */
-    private static void at(float x) {
+    static void at(float x) {
         Camera.scrollX = -x + EntityPlayer.xac;
     }
 
@@ -182,7 +182,7 @@ public final class RulesTest {
         }
     }
 
-    private static Entity firstOf(int kind) {
+    static Entity firstOf(int kind) {
         for (List<Entity> list : List.of(EntityManager.asteroids, EntityManager.Enemy, EntityManager.Items)) {
             for (Entity e : list) {
                 if (Peek.kind(e) == kind) {
@@ -194,7 +194,7 @@ public final class RulesTest {
     }
 
     /** Only this thing is left, at this place on the screen. */
-    private static Entity only(int kind, float x, float y) {
+    static Entity only(int kind, float x, float y) {
         ExtraGame.start(1);
         ExtraGame.frame(0);
         Entity e = firstOf(kind);

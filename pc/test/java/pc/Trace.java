@@ -14,11 +14,14 @@ public final class Trace {
 
     /**
      * seed, frames, file, and "helped" for a run that gets shields and power for nothing. Runs that end are started again with R, as a player does.
+     * "still" instead of "helped": the ship gets shields, but does not dodge. It stands on the left, where the first burst of the giant ship misses the
+     * spot it is aimed at, and then in the middle, where the second hits.
      */
     public static void main(String[] args) throws Exception {
         long seed = Long.parseLong(args[0]);
         int frames = Integer.parseInt(args[1]);
         boolean helped = args.length > 3;
+        boolean still = helped && args[3].equals("still");
         DodgeBot bot = new DodgeBot();
         ExtraGame.start(seed);
         int restarts = 0;
@@ -33,12 +36,15 @@ public final class Trace {
                 if (frame % 4 == 0) {
                     keys = bot.keys();
                 }
+                if (still) {
+                    keys = frame < 30 ? Keys.LEFT | Keys.UP : frame < 61 ? Keys.LEFT : frame >= 4140 && frame < 4201 ? Keys.RIGHT : 0;
+                }
                 if (ExtraGame.dead() && ++deadFor > 60) {
                     keys = Keys.RESTART;
                     deadFor = 0;
                     restarts++;
                 }
-                int help = !helped ? 0 : Peek.FULL_SHIELD | (frame == 1500 ? Peek.FULL_POWER : 0)
+                int help = !helped ? 0 : still ? Peek.FULL_SHIELD : Peek.FULL_SHIELD | (frame == 1500 ? Peek.FULL_POWER : 0)
                         | (frame > 0 && frame % 4000 == 0 && frame < 24000 ? Peek.MORE_SCORE : 0);
                 Peek.help(help);
                 ExtraGame.frame(keys);
