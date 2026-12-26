@@ -37,8 +37,7 @@ export class Reach {
   #free = new Int32Array((STEPS + 1) * ROWS * 2);
   #now = new Int32Array(ROWS * 2);
   #next = new Int32Array(ROWS * 2);
-  #way = new Int32Array(ROWS * 2);
-  #moved = new Int32Array(ROWS * 2);
+  #alive = 0;
 
   look(world, held) {
     const x = clamp(f(world.shipX + right(held) * MOVE * FRAMES), SPAN_X);
@@ -114,21 +113,12 @@ export class Reach {
     let high = r;
     for (let t = HOLD; t < STEPS; t += HOLD) {
       next.fill(0);
-      let alive = 0; // the most steps of this choice that one of the nine moves gets through
-      for (let move = 0; move < DIRECTIONS; move++) {
-        this.#way.set(now);
-        let from = low;
-        let to = high;
-        for (let i = 1; i <= HOLD; i++) {
-          if (!this.#move(right(move), down(move), from, to, (t + i) * ROWS * 2)) break;
-          alive = Math.max(alive, i);
-          from = Math.max(0, from - 1);
-          to = Math.min(rows - 1, to + 1);
-          if (i === HOLD) for (let k = from * 2; k <= to * 2 + 1; k++) next[k] |= this.#way[k];
-        }
+      this.#alive = 0;
+      for (let k = low; k <= high; k++) {
+        if ((now[k * 2] | now[k * 2 + 1]) !== 0) this.#turn(now[k * 2], now[k * 2 + 1], k, t, next);
       }
-      if (alive < HOLD) {
-        this.time[direction] = t + alive + 1;
+      if (this.#alive < HOLD) {
+        this.time[direction] = t + this.#alive + 1;
         this.room[direction] = 0;
         return;
       }
@@ -147,31 +137,37 @@ export class Reach {
     this.room[direction] = cells;
   }
 
-  // Moves all places of #way one cell on; a wall stops the ship on that axis only. False when none is left.
-  #move(toRight, toDown, from, to, open) {
-    const way = this.#way;
-    const moved = this.#moved.fill(0);
-    let any = 0;
-    for (let k = from; k <= to; k++) {
-      let low = way[k * 2];
-      let high = way[k * 2 + 1];
-      if ((low | high) === 0) continue;
-      if (toRight > 0) {
-        high = (high << 1 | low >>> 31 | high & this.lastHigh) & this.allHigh;
-        low = (low << 1 | low & this.lastLow) & this.allLow;
-      } else if (toRight < 0) {
-        low = low >>> 1 | high << 31 | low & 1;
-        high >>>= 1;
+  // One choice from all these places in row k: each of the nine moves for two steps. A wall stops the ship on that axis
+  // only. Writes where it can be then into next, and into #alive how many steps any move got through.
+  #turn(startLow, startHigh, k, t, next) {
+    const free = this.#free;
+    const { allLow, allHigh, lastLow, lastHigh } = this;
+    const bottom = this.rows - 1;
+    for (let toDown = -1; toDown <= 1; toDown++) {
+      for (let toRight = -1; toRight <= 1; toRight++) {
+        let low = startLow;
+        let high = startHigh;
+        let r = k;
+        for (let i = 1; i <= HOLD; i++) {
+          if (toRight > 0) {
+            high = (high << 1 | low >>> 31 | high & lastHigh) & allHigh;
+            low = (low << 1 | low & lastLow) & allLow;
+          } else if (toRight < 0) {
+            low = low >>> 1 | high << 31 | low & 1;
+            high >>>= 1;
+          }
+          r = Math.max(0, Math.min(bottom, r + toDown));
+          const at = ((t + i) * ROWS + r) * 2;
+          low &= free[at];
+          high &= free[at + 1];
+          if ((low | high) === 0) break;
+          if (i > this.#alive) this.#alive = i;
+          if (i === HOLD) {
+            next[r * 2] |= low;
+            next[r * 2 + 1] |= high;
+          }
+        }
       }
-      const r = Math.max(0, Math.min(this.rows - 1, k + toDown));
-      low &= this.#free[open + r * 2];
-      high &= this.#free[open + r * 2 + 1];
-      moved[r * 2] |= low;
-      moved[r * 2 + 1] |= high;
-      any |= low | high;
     }
-    this.#way = moved;
-    this.#moved = way;
-    return any !== 0;
   }
 }

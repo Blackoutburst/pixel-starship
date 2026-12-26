@@ -225,25 +225,28 @@ export class Damage {
     const frames = t === STEPS ? FRAMES - late : FRAMES;
     let low = ROWS;
     let high = -1;
-    for (let n = 0; n <= frames; n++) {
-      const flownX = f(vx * n);
-      const flownY = f(vy * n);
-      for (let m = 0; m < 3; m++) {
-        const steered = (m - 1) * MOVE * n;
-        const at = n * 3 + m;
-        let moved = f(steered - flownX);
-        touchX[at] = bits(Math.max(fromColumn, above(f(x0 - moved))), Math.min(toColumn, below(f(x1 - moved))));
-        moved = f(steered - flownY);
-        const from = Math.max(fromRow, above(f(y0 - moved)));
-        const to = Math.min(toRow, below(f(y1 - moved)));
-        fromY[at] = from;
-        toY[at] = to;
-        if (n > 0 && from <= to) {
-          if (from < low) low = from;
-          if (to > high) high = to;
-        }
+    for (let at = 0; at < (frames + 1) * 3; at++) {
+      const n = Math.trunc(at / 3);
+      const moved = f((at % 3 - 1) * MOVE * n - f(vy * n));
+      const from = Math.max(fromRow, above(f(y0 - moved)));
+      const to = Math.min(toRow, below(f(y1 - moved)));
+      fromY[at] = from;
+      toY[at] = to;
+      if (n > 0 && from <= to) {
+        if (from < low) low = from;
+        if (to > high) high = to;
       }
     }
+    if (low > high) return;
+    let any = 0;
+    for (let at = 0; at < (frames + 1) * 3; at++) {
+      const n = Math.trunc(at / 3);
+      const moved = f((at % 3 - 1) * MOVE * n - f(vx * n));
+      const touched = bits(Math.max(fromColumn, above(f(x0 - moved))), Math.min(toColumn, below(f(x1 - moved))));
+      touchX[at] = touched;
+      any |= touched;
+    }
+    if (any === 0) return;
     for (let r = low; r <= high; r++) {
       const before = r >= fromY[1] && r <= toY[1] ? ~touchX[1] : -1;
       for (let way = 0; way < 3; way++) {
