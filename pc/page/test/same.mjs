@@ -34,8 +34,8 @@ export async function playInNode(seed, each = () => true) {
   return { directions, score: run.score, frames: run.frames };
 }
 
-// Plays in the page at this speed, with the page's pictures loaded and every picture of the page made (only the graphics card's part is left out).
-export async function playInPage(browser, url, seed, speed) {
+// Plays in the page at this speed, to the end or until it has made so many choices, with the page's pictures loaded and every picture of the page made (only the graphics card's part is left out).
+export async function playInPage(browser, url, seed, speed, most = Infinity) {
   const page = await open(browser, url, { clockwork: true, viewport: { width: 320, height: 480 }, files: { '**/bots/trained.js': { contentType: 'text/javascript',
     body: `import create from './trained.js?itself';
       export default (settings, game) => {
@@ -47,27 +47,28 @@ export async function playInPage(browser, url, seed, speed) {
         } });
       };` } } });
   await page.locator(`[data-speed="${speed}"]`).click();
-  const end = await page.evaluate(async (seed) => {
+  const end = await page.evaluate(async ([seed, most]) => {
     window.pcStarshipBot.begin({ seed });
     let pictures = 0;
-    while (!window.pcStarshipBot.state().over && !document.getElementById('cover-title').textContent.startsWith('The bot')) {
+    while (window.directions.length < most && !window.pcStarshipBot.state().over && !document.getElementById('cover-title').textContent.startsWith('The bot')) {
       window.runFrames(1); // 60 pictures a second, so at speed 1 every frame is drawn and at 64 every 64th at most
       if (++pictures % 50 === 0) await new Promise((done) => setTimeout(done));
     }
     const { frames, score } = window.pcStarshipBot.state();
     return { directions: window.directions, frames, score, pictures };
-  }, seed);
+  }, [seed, most === Infinity ? 1e9 : most]);
   const { errors } = page;
   await page.context().close();
   return { ...end, errors };
 }
 
 // The first choice that differs, or the end if that does. Java's list is what was flown: it begins with "stay", and the last choice was never flown.
-export function difference(java, here) {
+// `whole` false: the run here was stopped early.
+export function difference(java, here, whole = true) {
   const flown = `4${here.directions}`.slice(0, -1);
-  for (let n = 0; n < Math.max(java.flown.length, flown.length); n++) {
+  for (let n = 0; n < (whole ? Math.max(java.flown.length, flown.length) : flown.length); n++) {
     if (java.flown[n] !== flown[n]) return `flown from frame ${n * 6}: ${java.flown[n]} in Java, ${flown[n]} here`;
   }
-  if (java.score !== here.score || java.frames !== here.frames) return `${java.score} points in ${java.frames} frames in Java, ${here.score} in ${here.frames} here`;
+  if (whole && (java.score !== here.score || java.frames !== here.frames)) return `${java.score} points in ${java.frames} frames in Java, ${here.score} in ${here.frames} here`;
   return null;
 }

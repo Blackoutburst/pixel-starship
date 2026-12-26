@@ -1,12 +1,13 @@
-// The live run and the recording give the same result at every speed as in Node, whose runs ../test.sh compares with the simulation.
+// The trained bot plays in the page as in Java, at every speed, and the recording gives its score.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { launch, open, serve } from './helper.mjs';
 import { nodeGame, PAGE } from './node-game.mjs';
+import { difference, JAVA_RUNS, playInPage, theBot } from './same.mjs';
 
-const SEED = 6; // dies after about 4400 frames, beyond the giant ship's arrival
+const SEED = 1003;
 const read = (name) => JSON.parse(readFileSync(`${PAGE}${name}`, 'utf8'));
 let server;
 let browser;
@@ -20,7 +21,7 @@ after(async () => {
 });
 
 const toTheEnd = (page) => page.evaluate(async () => {
-  for (let i = 0; i < 20000 && !window.pcStarshipBot.state().over; i++) {
+  for (let i = 0; i < 60000 && !window.pcStarshipBot.state().over; i++) {
     window.runFrames(1, 4);
     if (i % 20 === 0) await new Promise((done) => setTimeout(done));
   }
@@ -28,31 +29,41 @@ const toTheEnd = (page) => page.evaluate(async () => {
   return { frames, score, power, shield, over };
 });
 
+// To frame 9000, far behind the giant ship's arrival. Whole runs take minutes: whole-runs.mjs.
 for (const speed of [1, 4, 16, 64]) {
-  test(`live run at speed ${speed}: the same as in Node`, async () => {
-    const { BotKeys, Run } = await import(`file://${PAGE}js/run.js`);
-    const { game } = await nodeGame();
-    const about = read('bot.json');
-    const { default: create } = await import(`file://${PAGE}${about.module}`);
-    const run = new Run(game, SEED, new BotKeys(game, { ...about, create, settings: null }));
-    while (!run.over) run.tick(false);
-
-    const page = await open(browser, server.url, { clockwork: true, viewport: { width: 320, height: 480 } });
-    await page.locator(`[data-speed="${speed}"]`).click();
-    await page.evaluate((seed) => window.pcStarshipBot.begin({ seed }), SEED);
-    const { frames, score, power, shield } = run;
-    assert.deepEqual(await toTheEnd(page), { frames, score, power, shield, over: true });
-    assert.deepEqual(page.errors, []);
-    await page.context().close();
+  test(`live at speed ${speed}: the trained bot makes the same choices as in Java`, async () => {
+    const run = await playInPage(browser, server.url, SEED, speed, 1500);
+    assert.deepEqual(run.errors, []);
+    assert.ok(run.directions.length >= 1500);
+    assert.equal(difference(JAVA_RUNS[SEED], run, false), null);
   });
 }
 
-test('a bot in the rhythm of the trained one: asked in every frame, a new choice every 6 frames, which works 6 frames later', async () => {
+test('the trained bot stays and fires for 6 frames, then holds each choice for 6', async () => {
+  const { BotKeys, Run } = await import(`file://${PAGE}js/run.js`);
+  const { game } = await nodeGame();
+  const run = new Run(game, SEED, new BotKeys(game, await theBot()));
+  const keys = [...JAVA_RUNS[SEED].flown].map((d) => 32 | [4, 0, 8][Math.floor(d / 3)] | [1, 0, 2][d % 3]);
+  for (let frame = 0; frame < 600; frame++) {
+    run.tick(false);
+    assert.equal(run.held, keys[Math.floor(frame / 6)], `frame ${frame}`);
+  }
+});
+
+test('weights that do not fit are refused', async () => {
+  const { game } = await nodeGame();
+  const { create, settings } = await theBot();
+  for (const wrong of [{ input: 2 }, { frames: 5 }, { sizes: [195, 96, 96, 9] }, { sizes: [196, 64, 64, 9] }]) {
+    assert.throws(() => create({ ...settings, ...wrong }, game), /do not fit/);
+  }
+});
+
+test('another bot can be asked in every frame, with keys that work 6 frames later', async () => {
   const { BotKeys, Run } = await import(`file://${PAGE}js/run.js`);
   const { game } = await nodeGame();
   const FRAMES = 6;
   const looks = [];
-  const create = () => { // as in README.md
+  const create = () => {
     let frame = 0;
     let keys;
     return {

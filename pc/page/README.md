@@ -1,6 +1,6 @@
 # Watch a bot play Extra of the PC game
 
-The page `/pixel-starship/pc-bot/`: a bot plays the Extra difficulty of Blackout's 2018 PC game, live in the browser. There is no way to play it
+The page `/pixel-starship/pc-bot/`: a bot plays the Extra difficulty of Blackout's 2018 PC game, live in the browser. The bot is the trained one of ticket #10. There is no way to play it
 yourself. Nothing runs on a server and nothing is stored in the browser.
 
 ```
@@ -22,7 +22,9 @@ The rules are the classes of `../sim`, that is the untouched files of `../../leg
 | | |
 |---|---|
 | `java/org/lwjgl/opengl/GL11.java` | takes the OpenGL calls of the legacy code: position, turning, colour, blending, sharp or smoothed pixels |
-| `java/pc/page/Main.java` | one frame in the order of `legacy/Game/Update.java`, and the light setting |
+| `java/pc/ExtraGame.java` | one frame in the order of `legacy/Game/Update.java`, with the drawing |
+| `java/pc/page/Main.java` | what the page can call, and the light setting |
+| `../rl/`, `java/pcrl/Trained.java` | the trained bot's own Java files, and the door to them |
 | `java/Entity/Look.java` | what a bot may see |
 | `java/Game/` | pictures, letters, music and sound effects go to the page |
 | `build/FontPicture.java` | draws the letters of `legacy/res/font.ttf` as Slick does in the original |
@@ -30,7 +32,7 @@ The rules are the classes of `../sim`, that is the untouched files of `../../leg
 | `site/js/run.js` | a run: the bot or a recording holds the keys |
 | `site/js/panel.js`, `main.js`, `sound.js` | footer, page, sound. Style sheet, clock and timer are those of the existing bot page |
 | `site/js/music.js` | the music's name, or nothing after `--no-music` |
-| `site/bot.json`, `site/bots/` | the bot |
+| `site/bot.json`, `site/bots/` | the bot: `trained.js` and its weights `trained.json`; `dodge.js` is the simple one from before, now only an example |
 | `site/best-run.json` | the recording |
 
 **Light.** The game has four settings: off, low, medium and ultra. The page uses **low**, the one a newly installed game has: each light is four pieces of
@@ -71,37 +73,31 @@ not ask it again until somebody presses Restart or Live run.
 
 A bot made in Java against `../sim` sees the same game. If it uses other numbers than these, they have to be calculated from `view` in its file.
 
+The function also gets the game's functions as a second argument. Only the trained bot uses them, see below.
+
 ### The trained bot (ticket #10)
 
-It chooses every 6 frames, the choice works from the next look on, and it is held for 6 frames. But it also has to watch every frame, to see which way the enemies
-move and when they fire. So `bot.json` says **`"every": 1, "delay": 6`**, and its file holds each choice itself:
+A trained network with a look-ahead and a rule written by hand: round 1's network, `+rule`, with the corrected look-ahead. **It is the bot's own Java code, compiled into
+`game.wasm` with the game**; nothing was written again for the page. `../rl/bot` and `../rl/game` are the ten files needed of branch `agent/starship-pc-bot/t10`, commit 0303b02, unchanged
+and in the same places. The training, its results and its README are only there. `site/bots/trained.json` is `pc/rl/results/bot.json` of that commit, which is
+the same byte for byte as a new export of `results/round1/trained.net` (and not of round 2's).
 
-```js
-export default function create(settings) {
-  let frame = 0;
-  let keys;
-  return {
-    choose(view) {
-      watch(view); // every frame
-      if (frame++ % 6 === 0) keys = 32 | decide(view, settings); // looks at frames 0, 6, 12, ...
-      return keys; // what is returned for frame n is held in frame n + 6
-    },
-  };
-}
+- **It sees every frame**, also those the page does not draw: `Main.frame` plays each one through the bot's `RlGame.frame`, which watches it.
+- **It sees only its `Screen`**, filled by `RlGame.look`, as in training. It does not use the page's `view`.
+- **It chooses every 6 frames** (`"every": 6, "delay": 0`), and `trained.js` holds each choice in the 6 frames after that. In the first 6 it stays and fires. So a
+  seed gives the same run here as there.
+
+`test.sh` compares 1500 choices with Java at every speed and in Node, there with all bits of the network's input at every tenth choice. Whole runs take minutes:
+
+```
+node test/whole-runs.mjs 1003:1 1003:64     # seed:speed in Chromium, against test/java-runs.json
+java -Dpc.game=../target/classes/ -cp ../target/bot:../target/classes pcrl.Choices site/bots/trained.json 1003 > choices.txt   # after test.sh
+node test/same-input.mjs choices.txt 1003 whole
 ```
 
-`watch` and `decide` are its own, made from its `RlGame.watch`, `Count`, `Features` and network; they are not written yet. What it has to know about `view`:
+`java-runs.json` was made at 0303b02 with `./run.sh eval bots=results/round1/trained.net+rule from=SEED runs=1 threads=1 record=FILE`.
 
-- **The ship's x is up to 10 pixels more than in its training.** `view` has the place where the ship is drawn, and the game draws a step to the side one frame
-  late. The training uses `EntityPlayer.xac`, the place after the step. Measured in the whole recorded run, `view` minus `xac` is 9 to 10 after a frame with left, -11 to -10 with
-  right and -1 to 0 otherwise. So: add 10 if the last frame held right, take off 10 if left, round up, and stay within 0 to 1830;
-  that gave exactly `xac` in all 14145 frames. y has no such difference.
-- **In the first 6 frames no key is held**, because nothing has been chosen yet. In the training it stays and fires there. So a seed does not give
-  exactly the run it gives there. If that matters: `"delay": 0`, and the file returns 32 for the first 6 frames and later the choice before the last.
-- Two other differences are gone: at the first look the ship is at 915 (it was 435), and the giant ship's beams are there in the frame they are fired in, at x 0 (they were
-  missing for one frame). The original does not draw them in that one frame either.
-
-`test/run.test.mjs` checks this rhythm, the 915 and the beams with a small stand-in. The trained bot itself has not been tried on the page.
+**The recording** is seed 1003, the best of the 20 runs (seeds 1001 to 1020) of #10's evaluation in Java, turned from directions into keys.
 
 **A new recording:** `node tools/runs.mjs 100 130 site/best-run.json` plays seeds 100 to 130 with the bot in `bot.json` and keeps the best. The file has the
 seed, score, frames and `keys`: keys, for how many frames, keys, for how many frames, and so on.
@@ -110,14 +106,14 @@ seed, score, frames and `keys`: keys, for how many frames, keys, for how many fr
 
 `report/`: left Blackout's own program on "low", right the page, for the same seed and frame.
 `run-1.jpg` (frames 900, 1940 with the yellow warning, 3700 with the red one) and `run-2.jpg` (4120, 8000, 10900) are the first recorded run, seed 127 (in commit
-ba3b6cc). `light-low.jpg` and `light-medium.jpg` are frame 12500 of the present one, seed 128.
+ba3b6cc). `light-low.jpg` and `light-medium.jpg` are frame 12500 of the second, seed 128 (commit f0acec8). The pictures of the page also show the simple bot.
 `ultimate.jpg` (2075, 4116, 5900) is seed 7 with shields and ultimate power given for the test. `page.jpg` and `phone.jpg` are the page.
 
-- The state of the game was the same after every one of the 14145 frames of the recorded run, in the original program (with light low and with medium), in the
+- The state of the game was the same after every one of the 14145 frames of the second recorded run, in the original program (with light low and with medium), in the
   simulation and in the page's game file. Before that also for the 10935 frames of the first recording.
 - 23 pictures at 1920x1080 were compared: 93.9% to 99.0% of the pixels are exactly the same. The others are nearly all single pixels at the edges of
   turned or enlarged pictures, where two OpenGL programs round differently, and the last digit of a colour.
-- Five late pictures (8000 to 13800) of the present recording: 95.5% to 96.4% exactly the same with low, 82.1% to 88.8% with medium. More than 8 of 255 apart
+- Five late pictures (8000 to 13800) of the second recording: 95.5% to 96.4% exactly the same with low, 82.1% to 88.8% with medium. More than 8 of 255 apart
   are 0.5% to 0.7% of the pixels in both.
 
 To repeat it: `node tools/trace.mjs site/best-run.json ../target/best.txt`, then in `..`
@@ -135,7 +131,9 @@ What differs from the original:
 
 ## Speed
 
-`node tools/measure.mjs` builds a very full screen: 191 shots, 1123 rectangles. Game, bot and list of rectangles took 6 ms per frame (95% under 52 ms), on a
+SPEEDTABLE
+
+`node tools/measure.mjs` (with the simple bot, before #14) builds a very full screen: 191 shots, 1123 rectangles. Game, bot and list of rectangles took 6 ms per frame (95% under 52 ms), on a
 computer with 8 threads that was so busy with other work that a program got only a quarter to half of one core. On the same computer painting took
 299 ms, because it has no graphics card and the processor did it. **How smooth it is on a real graphics card has not been measured.** There are 5.4
 screens full of pixels to paint in that frame.
