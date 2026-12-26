@@ -1,8 +1,8 @@
 {
-  "name": "A trained bot",
+  "name": "A bot",
   "module": "bots/trained.js",
   "settings": "bots/trained.json",
   "every": 6,
   "delay": 0,
-  "how": "It sees only what is on the screen. A trained network chooses where to fly, ten times a second. A look-ahead written by hand tells it what would hit the ship, and a rule written by hand lets it take only directions that are nearly the least dangerous."
+  "how": "A trained network flies it, with a look-ahead and a rule written by hand. It sees only what is on the screen."
 }

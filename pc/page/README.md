@@ -131,7 +131,19 @@ What differs from the original:
 
 ## Speed
 
-SPEEDTABLE
+**The trained bot late in a run** (`node tools/late.mjs`): frames 49800 to 51629 of the recorded run, up to 323 things on the screen, Chromium 131 on an Intel i7-7700K so busy with
+other work (load 18 on 8 threads) that a program got about a quarter of one core. The middle values are close to what the work itself takes; the means include waiting for the processor.
+
+| | middle | mean | 95% under | most |
+|---|---|---|---|---|
+| one choice, every 6 frames | 2.7 ms | 14.4 ms | 68 ms | 184 ms |
+| the page's `view`, every 6 frames | 0.3 ms | 1.7 ms | 2.5 ms | 78 ms |
+| one frame of the game, not drawn | 0.3 ms | 1.7 ms | 2.2 ms | 72 ms |
+| one frame with its list of rectangles | 1.8 ms | 9.7 ms | 56 ms | 672 ms |
+
+So a frame needs about 0.8 ms there with everything (2.7 / 6 + 0.3 / 6 + 0.3), and 64x would need 3840 frames a second: **late in a run 64x is not reached on such a computer, even a free one; by
+these numbers about 13x to 20x** (calculated, not measured). The page then plays slower and says "This device manages about ..."; no frame and no choice is left out. On the busy
+computer, with the picture painted in software, it was 1.5x at the end of the run, with 3 pictures a second, 1.4 s as the longest wait, and a click on Restart answered in 0.2 s.
 
 `node tools/measure.mjs` (with the simple bot, before #14) builds a very full screen: 191 shots, 1123 rectangles. Game, bot and list of rectangles took 6 ms per frame (95% under 52 ms), on a
 computer with 8 threads that was so busy with other work that a program got only a quarter to half of one core. On the same computer painting took
