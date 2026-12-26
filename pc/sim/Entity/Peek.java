@@ -31,15 +31,19 @@ public final class Peek {
     public static final int ENEMY_SHOT = 16;
     public static final int GIANT_SHOT = 17;
 
-    /** Turned off by a test only. */
-    public static boolean cleaning = true;
+    /** The two changes for speed, {@link Ahead} and {@link #clean}. A test turns them off to show that the runs stay the same. */
+    public static boolean fast = true;
 
     private Peek() {
     }
 
     /** Puts back everything a run leaves behind that EntityManager.reset() forgets, as when the game is opened. */
     public static void freshLaunch(long seed) {
-        Random.start(seed);
+        if (fast) {
+            Ahead.install();
+        } else {
+            Ahead.remove();
+        }
         MoreShips.reset();
         EntityPlayer.extraHighScore = 0;
         EntityPlayer.highScore = 0;
@@ -56,7 +60,6 @@ public final class Peek {
         // Without sound nothing in the rules changes: the switch only decides whether a sound is played.
         SoundButton.mute = true;
         SongButton.mute = true;
-        // A random generator made before this one's start would keep a seed from before it.
         EntityManager.reset();
         Random.start(seed);
     }
@@ -74,12 +77,29 @@ public final class Peek {
     }
 
     public static void clean() {
-        if (!cleaning) {
+        if (!fast) {
             return;
         }
         cleanList(ProjectilesManager.projectiles);
         cleanList(ProjectilesManager.Eprojectiles);
         cleanList(ProjectilesManager.BSprojectiles);
+    }
+
+    /** For tests, so that a run also gets to what only a very good player sees. Bits next to those of the keys: */
+    public static final int FULL_SHIELD = 128;
+    public static final int FULL_POWER = 256;
+    public static final int MORE_SCORE = 512;
+
+    public static void help(int bits) {
+        if ((bits & FULL_SHIELD) != 0) {
+            EntityPlayer.shield = 7;
+        }
+        if ((bits & FULL_POWER) != 0) {
+            EntityPlayer.up = 7;
+        }
+        if ((bits & MORE_SCORE) != 0) {
+            EntityPlayer.score += 5000;
+        }
     }
 
     public static BackShip giantShip() {
