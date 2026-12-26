@@ -37,7 +37,7 @@ export class BotKeys {
   constructor(game, { create, settings, every, delay }) {
     Object.assign(this, { every, delay });
     this.#game = game;
-    this.#bot = create(settings);
+    this.#bot = create(settings, game);
   }
 
   next() {

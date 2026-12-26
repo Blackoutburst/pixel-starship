@@ -22,12 +22,12 @@ done
 rm -rf "$out"
 mkdir -p "$out/classes"
 # The rules are the very classes of the simulation. On top come a few stand-ins that draw and make sound instead of doing nothing, and the
-# legacy Quads.java, as it is.
+# legacy Quads.java, as it is, and the trained bot's own files (../rl).
 cp -r ../target/classes/. "$out/classes/"
 version=$(sed -n 's:.*<teavm.version>\(.*\)</teavm.version>.*:\1:p' pom.xml)
 mvn -q -B -f pom.xml dependency:copy-dependencies -DincludeScope=provided -DoutputDirectory="$PWD/$out/lib"
 javac -nowarn --release 17 -encoding UTF-8 -cp "$out/classes:$out/lib/teavm-jso-$version.jar" -d "$out/classes" \
-  ../../legacy/Graphics/Quads.java $(find java -name '*.java')
+  ../../legacy/Graphics/Quads.java $(find ../rl/bot ../rl/game java -name '*.java')
 mvn -q -B -f pom.xml process-classes
 page=$site/pc-bot
 rm -rf "$page"

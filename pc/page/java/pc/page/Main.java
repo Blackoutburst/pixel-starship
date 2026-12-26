@@ -1,26 +1,20 @@
 package pc.page;
 
-import Effects.ParticlesManager;
 import Entity.BackShip;
 import Entity.EntityManager;
 import Entity.EntityPlayer;
 import Entity.LightButton;
 import Entity.Look;
 import Entity.Peek;
+import Entity.RlGame;
 import Entity.SoundButton;
 import Game.Camera;
-import Game.Loader;
 import Graphics.TextureLoader;
-import Projectiles.ProjectilesManager;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.GL11;
-import org.newdawn.slick.Color;
 import org.teavm.jso.JSExport;
-import pc.Clock;
 import pc.ExtraGame;
+import pcrl.Trained;
 
-/** The bridge between the watch page and the game: the rules of ../sim, and the drawing around them in the order of legacy/Game/Update.java. */
+/** The bridge between the watch page and the game: the rules of ../sim, the trained bot of ../rl, and what the page asks for. */
 public final class Main {
     /** The game's own light settings that only use pictures: four pieces of light.png for each light, or ten large pictures of light2.png. */
     private static final int LOW = 1;
@@ -31,6 +25,8 @@ public final class Main {
      */
     private static final int LIGHT = LOW;
 
+    private static final RlGame GAME = new RlGame();
+
     private Main() {
     }
 
@@ -40,7 +36,7 @@ public final class Main {
     @JSExport
     public static void start(int seed, int highScore) {
         Canvas.on = false;
-        ExtraGame.start(seed);
+        GAME.reset(seed);
         // What a player has already seen when a run starts: the menu, where the background is drawn before the first call for sharp pixels.
         TextureLoader.background.sharp = true;
         EntityPlayer.extraHighScore = highScore;
@@ -49,47 +45,37 @@ public final class Main {
     }
 
     /**
-     * One frame, as {@link ExtraGame#frame}, with these keys held. Without draw everything still happens, but nothing is handed to the page.
+     * One frame with these keys held. The trained bot's own RlGame plays it and watches it, as in its training: it has to see every frame, also those that
+     * are not drawn. The frame itself is {@link ExtraGame#frame} of this folder.
      *
      * @return false once the ship is dead
      */
     @JSExport
     public static boolean frame(int keys, boolean draw) {
         Canvas.on = draw;
-        Keyboard.held = keys;
-        Clock.nanos += Clock.FRAME;
-        Camera.move();
-        ProjectilesManager.update();
-        ParticlesManager.update();
-        Game.Text.later = true;
-        EntityManager.update();
-        Game.Text.later = false;
-        GL11.newPicture();
-        Camera.background();
-        if (draw) {
-            ParticlesManager.render();
-            ProjectilesManager.render();
-        }
-        EntityManager.render();
-        if (draw) {
-            ProjectilesManager.light();
-            EntityManager.light();
-            numbers();
-            Loader.text.drawWaiting();
-        }
-        Peek.clean();
-        return !EntityPlayer.dead;
+        return GAME.frame(keys);
     }
 
-    /** Update.java:88-99. */
-    private static void numbers() {
-        right("High Score : " + EntityPlayer.extraHighScore, 0);
-        right("Score : " + EntityPlayer.score, 25);
-        right("Power : " + (EntityPlayer.up <= 5 ? String.valueOf(EntityPlayer.up) : EntityPlayer.up == 6 ? "Gold" : "Ultimate"), 50);
+    /** The trained bot, see {@link Trained}: first its weights, then a choice every 6 frames. */
+    @JSExport
+    public static int botStart(int version, int inputs, int hidden, int frames) {
+        return Trained.start(version, inputs, hidden, frames);
     }
 
-    private static void right(String text, float y) {
-        Loader.text.drawString(Display.getWidth() - Loader.text.getWidth(text) - Camera.scrollX, y, text, Color.cyan);
+    @JSExport
+    public static void botWeight(int place, float value) {
+        Trained.weight(place, value);
+    }
+
+    @JSExport
+    public static int botChoose(int pending) {
+        return Trained.choose(GAME, pending);
+    }
+
+    /** For tests, see {@link Trained#inputHash}. */
+    @JSExport
+    public static int botInputHash(int pending) {
+        return Trained.inputHash(GAME, pending);
     }
 
     /** 1 or 2, whatever LIGHT says. The page asks because each needs its own picture. */
