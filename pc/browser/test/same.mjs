@@ -49,8 +49,10 @@ if (!process.argv.includes('--node')) {
     executablePath: process.env.CHROMIUM ?? join(folder, 'pw/chromium_headless_shell-1148/chrome-linux/headless_shell'),
     // The module needs WebAssembly GC and the final form of its exceptions. Chromium has the second without a flag since version 137; this one is older.
     args: ['--js-flags=--experimental-wasm-exnref'],
+    timeout: 300_000, // only for a browser that hangs; on a busy computer the usual 30 seconds can be too short
   });
   const page = await browser.newPage();
+  page.setDefaultTimeout(300_000);
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   console.log(`Chromium ${browser.version()}`);
   await page.addScriptTag({ content: `window.replay = ${replay}` });
