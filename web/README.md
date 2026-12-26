@@ -129,6 +129,6 @@ From the browser version, in `report/`.
 | ![The bot on a phone](report/bot-phone.png) | |
 | ![Halloween menu](report/halloween-menu.png) | ![Halloween run](report/halloween-run.png) |
 
-The first seconds of a visit to the bot page, before and after the black start was fixed:
+The first seconds of a visit to the bot page once it has loaded, before and after the black start was fixed, on a busy computer:
 
 ![Before and after](report/bot-start-before-after.png)
