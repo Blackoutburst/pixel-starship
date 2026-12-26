@@ -1,12 +1,8 @@
 {
   "name": "A bot",
-  "module": "bots/dodge.js",
-  "settings": null,
-  "every": 4,
+  "module": "bots/trained.js",
+  "settings": "bots/trained.json",
+  "every": 6,
   "delay": 0,
-  "how": "It sees only what is on the screen. This is a simple bot written by hand; one that learned the game by playing it is being trained.",
-  "usual": {
-    "score": 4100,
-    "frames": 7900
-  }
+  "how": "A trained network flies it, with a look-ahead and a rule written by hand. It sees only what is on the screen."
 }

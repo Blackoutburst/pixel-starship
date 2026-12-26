@@ -8,6 +8,12 @@ javac -nowarn --release 17 -d ../target/test -cp ../target/classes $(find ../tes
 # The recorded run and a live one, played by the page's game file, are the same in the simulation, frame by frame.
 node tools/trace.mjs site/best-run.json ../target/best.txt
 java -XX:+UseSerialGC -cp ../target/classes:../target/test pc.Replay ../target/best.txt
+# The trained bot: the page's game file and Java, with every bit of the network's input.
+rm -rf ../target/bot
+mkdir -p ../target/bot
+javac -nowarn --release 17 -d ../target/bot -cp ../target/classes $(find ../rl/bot ../rl/game test/bot -name '*.java')
+java -XX:+UseSerialGC -Dpc.game=../target/classes/ -cp ../target/bot:../target/classes pcrl.Choices site/bots/trained.json 1003 1500 > ../target/choices.txt
+node test/same-input.mjs ../target/choices.txt 1003
 node --test --test-concurrency=2 test/run.test.mjs test/page.test.mjs
 # The same page built without the music: no errors, and it keeps its sound effects.
 silent=$(realpath -m ../target/no-music)
