@@ -24,7 +24,7 @@ for trace in "$@"; do
     screen=$!
     until [ -s display ]; do sleep 0.1; done
     result=0
-    vblank_mode=0 DISPLAY=:$(cat display) timeout -s KILL "${LIMIT:-90}" java -Djava.library.path="$legacy/libs/linux" -cp "$out:$jars:$legacy" \
+    LP_NUM_THREADS=2 vblank_mode=0 DISPLAY=:$(cat display) timeout -s KILL "${LIMIT:-90}" java -Djava.library.path="$legacy/libs/linux" -cp "$out:$jars:$legacy" \
       ref.Original "$here/$trace" > log 2>&1 || result=$?
     kill $screen
     tail -${LINES_SHOWN:-3} log

@@ -43,6 +43,10 @@ public final class RulesTest {
         giantShipAndShield();
         waves();
         normalGame();
+        startPlaces();
+        enemiesLate();
+        bouncing();
+        beamsAndRocks();
         end();
     }
 
@@ -376,9 +380,9 @@ public final class RulesTest {
         quiet(1);
         ExtraGame.frame(0);
         at(50000);
-        framesUntil(50, Keys.LEFT, i -> Peek.player().x > 50980);
+        framesUntil(200, 0, i -> Peek.player().x > 51000);
         framesUntil(2000, Keys.LEFT, i -> EntityPlayer.dead);
-        check("flying back kills at screen x (the line is 96, the front of the giant ship 213)", "true 85.0", EntityPlayer.dead + " " + (Peek.player().x - (int) -Camera.scrollX));
+        check("flying back kills at screen x (the line is 96, the front of the giant ship 213)", "true 95.0", EntityPlayer.dead + " " + (Peek.player().x - (int) -Camera.scrollX));
         quiet(1);
         ExtraGame.frame(0);
         at(40000);
@@ -513,5 +517,88 @@ public final class RulesTest {
         check("normal: the top edge does nothing", "0.0 false", EntityPlayer.yc + " " + EntityPlayer.dead);
         framesUntil(300, Keys.LEFT, i -> EntityPlayer.dead);
         check("normal: flying into the giant ship kills too, from x 102000 on", "true true", EntityPlayer.dead + " " + (Peek.player().x > 102000));
+    }
+
+    private static void startPlaces() {
+        float[] low = new float[18];
+        float[] high = new float[18];
+        java.util.Arrays.fill(low, Float.MAX_VALUE);
+        for (int seed = 0; seed < 3000; seed++) {
+            ExtraGame.start(seed);
+            for (List<Entity> list : List.of(EntityManager.asteroids, EntityManager.Enemy, EntityManager.Items)) {
+                for (Entity e : list) {
+                    int kind = Peek.kind(e);
+                    low[kind] = Math.min(low[kind], e.x);
+                    high[kind] = Math.max(high[kind], e.x);
+                }
+            }
+        }
+        int[][] places = {{Peek.ASTEROID, 2850, 7500}, {Peek.MACHINE_GUN, 25000, 100000}, {Peek.SHOTGUN, 25000, 100000}, {Peek.SNIPER, 25000, 100000},
+            {Peek.POWER_UP, 20000, 20000}, {Peek.GOLD_POWER, 75000, 100000}, {Peek.ULTIMATE_POWER, 225000, 300000}, {Peek.SHIELD, 10000, 10000},
+            {Peek.GOLD_SHIELD, 50000, 75000}, {Peek.ULTIMATE_SHIELD, 100000, 150000}, {Peek.POINT, 2850, 7500}, {Peek.X_POINT, 28500, 75000},
+            {Peek.POWER_DOWN, 100000, 150000}};
+        for (int[] p : places) {
+            float near = (p[2] - p[1]) / 100f;
+            check("first place of kind " + p[0] + ", " + p[1] + " to " + p[2] + ", over 3000 seeds", true,
+                    low[p[0]] >= p[1] && low[p[0]] <= p[1] + near && high[p[0]] <= p[2] && high[p[0]] >= p[2] - near);
+        }
+    }
+
+    private static void enemiesLate() {
+        ExtraGame.start(1);
+        ExtraGame.frame(0);
+        empty();
+        at(200000);
+        EntityPlayer.score = 1001;
+        ExtraGame.frame(0);
+        int atEdge = 0;
+        for (Entity e : EntityManager.Enemy) {
+            atEdge += Math.abs(e.x + Camera.scrollX - 1830) < 1 ? 1 : 0;
+        }
+        check("bug: far into a run all 6 new enemies are at the right edge at once", 6, atEdge);
+        Entity e = only(Peek.SHOTGUN, 1700, 495);
+        EntityPlayer.score = 2000;
+        e.hp = 1;
+        float before = e.x;
+        for (int i = 0; i < 60 && e.hp == 1; i++) {
+            e.y = 495;
+            before = e.x;
+            ExtraGame.frame(Keys.FIRE);
+        }
+        check("from 2000 points on a shot enemy comes back 10000 to 20000 further", true, e.x - before >= 9900 && e.x - before <= 20100);
+    }
+
+    private static void bouncing() {
+        for (int power = 6; power <= 7; power++) {
+            quiet(1);
+            ExtraGame.frame(0);
+            EntityPlayer.up = power;
+            Peek.player().y = 20;
+            ExtraGame.frame(Keys.FIRE);
+            boolean turned = false;
+            for (int i = 0; i < 12; i++) {
+                ExtraGame.frame(0);
+                for (Projectile p : ProjectilesManager.projectiles) {
+                    turned |= p.direction.y > 0 && p.rotation > 0 && p.y < 0 || p.y < -80;
+                }
+            }
+            check("power " + power + ": shots bounce off the top", power == 7, turned);
+        }
+    }
+
+    private static void beamsAndRocks() {
+        Entity rock = only(Peek.ASTEROID, 550, 440);
+        at(50501);
+        float[] place = {0};
+        for (int i = 0; i < 460; i++) {
+            rock.hp = 1;
+            rock.x = 550 - Camera.scrollX;
+            place[0] = rock.x;
+            ExtraGame.frame(i > 380 ? Keys.UP : 0);
+            if (rock.x - place[0] > 2000) {
+                break;
+            }
+        }
+        check("a beam destroys a rock, no points", "true 0", (rock.x - place[0] > 2000) + " " + EntityPlayer.score);
     }
 }
