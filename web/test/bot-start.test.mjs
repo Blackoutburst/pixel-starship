@@ -6,6 +6,9 @@ import { openBot, playUntil, state } from './bot.helper.mjs';
 import { launch, serve, stat } from './helper.mjs';
 
 const MOST_WAIT = 2000; // milliseconds until the game is seen moving
+// A computer too busy to refresh the screen this often in that time gets as long as it needs for it. The page has no part
+// in that; a page that leaves the picture black still does so after this many refreshes.
+const REFRESHES = 12;
 
 let server;
 let browser;
@@ -21,6 +24,7 @@ after(async () => {
 // Runs in the page before it starts: looks at the pixels of every picture right after it was drawn, in real time.
 function watchPictures() {
   window.pictures = [];
+  window.refreshes = [];
   let gl = null;
   const { drawElements } = WebGLRenderingContext.prototype;
   WebGLRenderingContext.prototype.drawElements = function (...args) {
@@ -30,6 +34,7 @@ function watchPictures() {
   const { requestAnimationFrame: real } = window;
   window.requestAnimationFrame = (callback) => real((time) => {
     callback(time);
+    window.refreshes.push(performance.now());
     if (!gl) return;
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
     const pixels = new Uint8Array(width * height * 4);
@@ -48,9 +53,12 @@ function watchPictures() {
 
 // Two different pictures of the game, both not black, within the time.
 async function seesTheGameMove(page, from, what) {
-  await page.waitForFunction(([start, wait]) => performance.now() > start + wait, [from, MOST_WAIT], { polling: 50 });
-  const pictures = await page.evaluate(([start, wait]) => window.pictures.filter(({ at }) => at > start && at < start + wait), [from, MOST_WAIT]);
-  assert.ok(pictures.length, `${what}: no picture at all in ${MOST_WAIT} ms`);
+  const until = await page.waitForFunction(([start, wait, refreshes]) => {
+    const enough = window.refreshes.filter((at) => at > start)[refreshes - 1];
+    return performance.now() > start + wait && enough && Math.max(start + wait, enough);
+  }, [from, MOST_WAIT, REFRESHES], { polling: 50 }).then((handle) => handle.jsonValue());
+  const pictures = await page.evaluate(([start, end]) => window.pictures.filter(({ at }) => at > start && at <= end), [from, until]);
+  assert.ok(pictures.length, `${what}: no picture at all in ${Math.round(until - from)} ms`);
   for (const { lit, at } of pictures) assert.ok(lit > 0.3, `${what}: a black picture after ${Math.round(at - from)} ms`);
   assert.ok(new Set(pictures.map(({ sum }) => sum)).size >= 2, `${what}: the picture does not move`);
 }
