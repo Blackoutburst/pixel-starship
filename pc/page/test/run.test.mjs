@@ -121,7 +121,8 @@ test('the recorded best plays to its end and says so', async () => {
   await page.locator('[data-speed="64"]').click();
   const end = await toTheEnd(page);
   assert.deepEqual([end.frames, end.score], [recording.frames, recording.score]);
-  assert.match(await page.locator('#cover-title').textContent(), /^Run over at [\d,]+$/);
+  // The score at the death is first; the game's own follows it while the last shots land (see page.test.mjs).
+  assert.match(await page.locator('#cover-title').textContent(), new RegExp(`^Run over at ${recording.score.toLocaleString('en-US')}( \\([\\d,]+ with the last shots\\))?$`));
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
