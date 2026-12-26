@@ -2,7 +2,7 @@
 <!--
   Compiles the PC game's rules for the browser: the classes that ../build.sh made, not a second copy.
 
-  ./build.sh && mvn -f browser/pom.xml package     ->  target/browser/game.wasm
+  ./build.sh && mvn -f browser/pom.xml process-classes     ->  target/browser/game.wasm
 
   WebAssembly and not JavaScript, because the game calculates with 32-bit floats. TeaVM's JavaScript uses 64-bit numbers for them, and then a run
   slowly becomes another one than in the training. WebAssembly has real 32-bit floats. Needs a browser with WebAssembly GC.
@@ -74,7 +74,33 @@
               <targetFileName>game.wasm</targetFileName>
               <minifying>true</minifying>
               <optimizationLevel>ADVANCED</optimizationLevel>
-              <copyWebAssemblyRuntime>true</copyWebAssemblyRuntime>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- TeaVM's loader for the module, target/browser/wasm-gc-module-runtime.min.js -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <id>loader</id>
+            <phase>process-classes</phase>
+            <goals><goal>unpack</goal></goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.teavm</groupId>
+                  <artifactId>teavm-core</artifactId>
+                  <version>${teavm.version}</version>
+                  <includes>org/teavm/backend/wasm/wasm-gc-module-runtime.min.js</includes>
+                  <outputDirectory>${project.basedir}/../target/browser</outputDirectory>
+                  <fileMappers>
+                    <org.codehaus.plexus.components.io.filemappers.FlattenFileMapper/>
+                  </fileMappers>
+                </artifactItem>
+              </artifactItems>
             </configuration>
           </execution>
         </executions>

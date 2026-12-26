@@ -29,8 +29,8 @@ public final class Original {
     public static void main(String[] args) throws Exception {
         Path folder = Path.of("").toAbsolutePath();
         lines = Files.readAllLines(Path.of(args[0]));
-        // Sound off, Extra unlocked: the file as HighScore.java and EntityPlayer.save() know it.
-        Files.write(folder.resolve("HighScore"), List.of("0", "true", "0", "true", "true", "EN", "1"));
+        // Sound and light effects off, Extra unlocked: the file as HighScore.java and EntityPlayer.save() know it.
+        Files.write(folder.resolve("HighScore"), List.of("0", "true", "0", "true", "true", "EN", "0"));
         long begin = System.nanoTime();
         Thread main = Thread.currentThread();
         Thread watch = new Thread(() -> watch(main));
@@ -109,7 +109,9 @@ public final class Original {
         if (line + 1 == lines.size()) {
             throw new Finished();
         }
-        frames++;
+        if (++frames % 500 == 0) {
+            System.out.println("same up to frame " + frames);
+        }
         held = Integer.parseInt(lines.get(line + 1).split(" ")[0]);
         Peek.help(held);
         Clock.nanos += Clock.FRAME;

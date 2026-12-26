@@ -38,7 +38,7 @@ public final class Trace {
                     deadFor = 0;
                     restarts++;
                 }
-                int help = !helped ? 0 : (frame % 40 == 0 ? Peek.FULL_SHIELD : 0) | (frame == 1500 ? Peek.FULL_POWER : 0)
+                int help = !helped ? 0 : Peek.FULL_SHIELD | (frame == 1500 ? Peek.FULL_POWER : 0)
                         | (frame > 0 && frame % 4000 == 0 && frame < 24000 ? Peek.MORE_SCORE : 0);
                 Peek.help(help);
                 ExtraGame.frame(keys);

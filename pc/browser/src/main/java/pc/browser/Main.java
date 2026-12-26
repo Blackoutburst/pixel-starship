@@ -26,6 +26,12 @@ public final class Main {
         return ExtraGame.frame(keys);
     }
 
+    /** For tests, see {@link Peek#help}. */
+    @JSExport
+    public static void help(int bits) {
+        Peek.help(bits);
+    }
+
     @JSExport
     public static int score() {
         return ExtraGame.score();
