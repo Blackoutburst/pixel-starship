@@ -23,7 +23,9 @@ const FRESH = `1 0 0 0 0 0${' false'.repeat(23)}`;
 // flies at full speed and an enemy is on the screen, but not further than this.
 const FULL_FLIGHT = 4900;
 const LONGEST_SKIP = 7200;
-const SKIP_PICTURE_EVERY = 120; // milliseconds: drawing would take most of the time
+// Meanwhile a picture is only drawn every so many milliseconds, and less often where drawing takes long.
+const SKIP_PICTURE_EVERY = 120;
+const SKIP_PICTURE_SHARE = 6;
 // The part of the time that playing may take. A device that needs more plays slower than was asked, but stays responsive.
 const SHARE = 0.65;
 const NEXT_RUN_AFTER = 10; // seconds
@@ -64,12 +66,15 @@ function start() {
   // switch it off again, so the button looks at what could be heard before the click. Comes before Music listens too.
   let heard = false;
   for (const type of ['pointerdown', 'keydown']) {
-    addEventListener(type, () => { heard = music.audible().length > 0; }, { capture: true, passive: true });
+    addEventListener(type, () => { heard = soundOn(); }, { capture: true, passive: true });
   }
   const music = new Music(['game']);
   const wanted = new Set();
+  const still = () => paused || !run || run.over;
+  // While the game stands still there is nothing to hear, but the button keeps saying what comes after.
+  const soundOn = () => (still() ? !muted : music.audible().length > 0);
   function updateMusic() {
-    const silent = muted || paused || document.hidden || !run || run.over;
+    const silent = muted || document.hidden || still();
     for (const name of wanted) if (silent) music.pause(name); else music.play(name);
   }
 
@@ -226,16 +231,22 @@ function start() {
 
   let lastFrame = 0;
   let lastSkipPicture = 0;
+  let slowest = 0; // the longest time between two frames since that picture
   function frame(time) {
     requestAnimationFrame(frame);
-    const milliseconds = Math.min(Math.max(time - lastFrame, 1000 / TICKS_PER_SECOND), 250) * SHARE;
+    const passed = time - lastFrame;
+    const milliseconds = Math.min(Math.max(passed, 1000 / TICKS_PER_SECOND), 250) * SHARE;
     lastFrame = time;
     if (!run || document.hidden) return;
     if (!paused && !run.over) {
       const due = ticks.frame(time) * speed;
       if (skipping) {
-        const draw = time - lastSkipPicture > SKIP_PICTURE_EVERY;
-        if (draw) lastSkipPicture = time;
+        slowest = Math.max(slowest, passed);
+        const draw = time - lastSkipPicture > Math.max(SKIP_PICTURE_EVERY, slowest * SKIP_PICTURE_SHARE);
+        if (draw) {
+          lastSkipPicture = time;
+          slowest = 0;
+        }
         play(Infinity, milliseconds, draw);
         measured.from = null;
       } else if (due > 0) {
@@ -248,7 +259,7 @@ function start() {
       count(time);
     }
     panel.run(run);
-    panel.state({ speed, paused, sound: music.audible().length > 0, skipping });
+    panel.state({ speed, paused, sound: soundOn(), skipping });
   }
 
   function end() {
@@ -256,7 +267,7 @@ function start() {
     ticks.pause();
     if (live) return;
     const points = run.score.toLocaleString('en-US');
-    if (run.score === recording.score) panel.cover(`Shot down at ${points}`, 'The end of the recorded run.', 'Watch again');
+    if (run.score === recording.score) panel.cover(`Run over at ${points}`, 'The end of the recorded run.', 'Watch again');
     else panel.cover('The recording went wrong', `It ended at ${points}, not ${recording.score.toLocaleString('en-US')}.`, 'Try again');
   }
 
@@ -269,7 +280,7 @@ function start() {
       begin();
       return;
     }
-    panel.cover(`Shot down at ${run.score.toLocaleString('en-US')}`,
+    panel.cover(`Run over at ${run.score.toLocaleString('en-US')}`,
       `It played for ${clock(run.score)}. Next run in ${Math.ceil(NEXT_RUN_AFTER - overFor)} s.`, 'New run now');
   }
 

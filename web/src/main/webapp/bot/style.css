@@ -91,12 +91,22 @@ a {
   gap: 10px;
   padding: 16px;
   text-align: center;
-  background: #05060cb8;
+  background: #05060c80;
 }
 
 #cover p {
   margin: 0;
   max-width: 60ch;
+}
+
+#cover-button {
+  background: var(--ship);
+  color: #04101f;
+  font-weight: bold;
+}
+
+#cover-title, #cover-text {
+  text-shadow: 0 2px 6px #000;
 }
 
 #cover-title {
@@ -300,7 +310,7 @@ button:focus-visible, a:focus-visible {
 /* A phone on its side: the picture on the left, the controls on the right. */
 @media (max-height: 520px) and (orientation: landscape) {
   body {
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 236px;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 250px;
   }
 
   header {
@@ -374,6 +384,8 @@ button:focus-visible, a:focus-visible {
     flex: 1;
     min-width: 0;
     padding: 0 2px;
-    font-size: 13px;
+    font-size: 12px;
+    white-space: normal;
+    line-height: 1.2;
   }
 }

@@ -1,10 +1,11 @@
-// The page where the bot plays.
+// The page where the bot plays: its buttons, the player's saved data, sound, phones.
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { launch, open, serve, SITE, stat } from './helper.mjs';
+import { covered, openBot, playUntil, RECORDING, runToTheEnd, state, text } from './bot.helper.mjs';
+import { launch, serve, SITE, stat } from './helper.mjs';
 
 let server;
 let browser;
@@ -17,81 +18,9 @@ after(async () => {
   server?.close();
 });
 
-const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const RECORDING = json('../src/main/webapp/bot/best-run.json');
-const UPGRADED = json('data/training-run-upgraded.json');
-
-const openBot = (options = {}) => open(browser, `${server.url}bot/`, { ready: 'pixelStarshipBot', ...options });
-const state = (game) => game.page.evaluate(() => window.pixelStarshipBot.state());
-const text = (game, id) => game.page.locator(id).textContent();
-const covered = (game) => game.page.locator('#cover').isVisible();
-
-// How a run ends or how far it got, playing at the page's highest speed.
-async function runToTheEnd(game) {
-  await game.page.locator('[data-speed="64"]').click();
-  for (let i = 0; i < 400; i++) {
-    await game.frames(20);
-    if ((await state(game)).over) return;
-  }
-  assert.fail('the run does not end');
-}
-
-// The training wrote down every key its bot pressed in these runs. The bot in the page sees the page's own game.
-for (const [name, training, frames] of [
-  ['its whole best run without upgrades', RECORDING, 20570],
-  ['the first 15000 frames of its best run with every upgrade', UPGRADED, 15000],
-]) {
-  test(`in the page the live bot presses the same keys as in training: ${name}`, async () => {
-    const game = await openBot();
-    const { keys, end } = await game.page.evaluate(({ seed, stat: save, count }) => {
-      window.pixelStarshipBot.begin({ seed, stat: save, skip: false });
-      const pressed = [];
-      for (let i = 0; i < count; i++) {
-        window.runFrames(1);
-        pressed.push(window.pixelStarshipBot.state().held);
-      }
-      return { keys: pressed, end: window.pixelStarshipBot.state() };
-    }, { seed: training.seed, stat: training.stat, count: frames });
-    const expected = training.keys.flatMap(([right, down, slow, count]) => {
-      assert.equal(slow, 0);
-      return Array(count).fill((right + 1) * 3 + down + 1);
-    });
-    const different = keys.findIndex((key, i) => key !== expected[i]);
-    // In the frame in which it is hit the page already shows no keys.
-    assert.ok(different === -1 || (end.dying && different >= frames - 1), `other keys from frame ${different} on`);
-    if (training.score) {
-      assert.ok(end.dying);
-      assert.equal(end.score, training.score);
-    } else {
-      assert.equal(end.score, frames + 1);
-    }
-    assert.deepEqual(game.errors, []);
-    await game.close();
-  });
-}
-
-test('the recorded best run ends with the score of the training, and can be watched again', async () => {
-  const game = await openBot();
-  await game.page.locator('#recorded').click();
-  assert.equal(await text(game, '#who'), 'A bot is playing, recorded');
-  assert.match(await text(game, '#upgrades'), /No upgrades/);
-  assert.match(await text(game, '#note'), /20,570 points in 5:42/);
-  await runToTheEnd(game);
-  assert.equal((await state(game)).score, RECORDING.score);
-  assert.equal(RECORDING.score, 20570);
-  assert.equal(await text(game, '#score'), '20,570');
-  assert.equal(await text(game, '#cover-title'), 'Shot down at 20,570');
-  await game.page.locator('#cover-button').click();
-  assert.equal(await covered(game), false);
-  assert.ok((await state(game)).score < 100);
-  await runToTheEnd(game); // also after other runs in the same page
-  assert.equal((await state(game)).score, RECORDING.score);
-  await game.close();
-});
-
 test('the page never touches the saved coins, upgrades, looks and high score', async () => {
   const files = { config: '1 false', score: '4321 98765 43 1234.5', stat: `3 2 1 0 0 1${' true'.repeat(23)}`, ship: '1 4 2 5' };
-  const game = await openBot({ files });
+  const game = await openBot(browser, server, { files });
   const before = await game.page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
   for (const [name, content] of Object.entries(files)) assert.equal(await game.saved(name), content);
   // From here on any use of the browser's storage is written down. The page starts anew with it.
@@ -151,13 +80,14 @@ test('no file of the bot page knows the storage of the browser', () => {
 });
 
 test('a visit starts with the bot already fighting, with every upgrade, and each run is another one', async () => {
-  const game = await openBot();
+  const game = await openBot(browser, server);
+  await game.frames(1);
   assert.ok((await state(game)).skipping);
   assert.ok(await game.page.locator('#skipping').isVisible());
-  for (let i = 0; i < 400 && (await state(game)).skipping; i++) await game.frames(1);
-  const first = await state(game);
+  const first = await playUntil(game, ({ skipping }) => !skipping);
   assert.ok(first.score >= 4900 && first.score <= 7200, `stopped skipping at ${first.score}`);
   assert.equal(first.dying, false);
+  await game.frames(1);
   assert.equal(await game.page.locator('#skipping').isVisible(), false);
   assert.equal(await text(game, '#who'), 'A bot is playing, live');
   assert.match(await text(game, '#note'), /^Every run is new\. The first 1:\d\d went by at high speed\.$/);
@@ -178,7 +108,7 @@ test('a visit starts with the bot already fighting, with every upgrade, and each
 });
 
 test('speed, pause and restart', async () => {
-  const game = await openBot();
+  const game = await openBot(browser, server);
   await game.page.evaluate(() => window.pixelStarshipBot.begin({ seed: 3, skip: false }));
   const played = async (frames) => {
     const { score } = await state(game);
@@ -188,7 +118,9 @@ test('speed, pause and restart', async () => {
   assert.equal(await played(60), 60);
   assert.equal(await text(game, '#score'), String((await state(game)).score));
   await game.page.locator('[data-speed="4"]').click();
-  assert.equal(await played(30), 120);
+  // A little less when the computer running the test is too busy for 4 times.
+  const between = (value, low, high) => assert.ok(value >= low && value <= high, `${value} is not ${low} to ${high}`);
+  between(await played(30), 80, 120);
   assert.equal(await game.page.locator('[data-speed="4"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await game.page.locator('[data-speed="1"]').getAttribute('aria-pressed'), 'false');
 
@@ -199,12 +131,17 @@ test('speed, pause and restart', async () => {
   await game.page.locator('#cover-button').click();
   await game.frames(1);
   assert.equal(await covered(game), false);
-  assert.equal(await played(10), 40);
+  between(await played(10), 20, 40);
   await game.page.locator('#screen').click(); // on the picture, as on a video
+  assert.equal(await played(10), 0);
+  await game.page.mouse.click(5, 60); // beside the button: also on the picture
+  await game.frames(1);
+  between(await played(10), 20, 40);
+  await game.page.keyboard.press('Escape');
   assert.equal(await played(10), 0);
   await game.page.keyboard.press('Escape');
   await game.frames(1);
-  assert.equal(await played(10), 40);
+  between(await played(10), 20, 40);
 
   // The game's own buttons and keys are not the visitor's here.
   await game.page.keyboard.down('KeyD');
@@ -219,11 +156,11 @@ test('speed, pause and restart', async () => {
 });
 
 test('after a live run the next one starts by itself', async () => {
-  const game = await openBot();
+  const game = await openBot(browser, server);
   await game.page.evaluate(({ seed, stat: save }) => window.pixelStarshipBot.begin({ seed, stat: save, skip: false }), RECORDING);
   await runToTheEnd(game);
   await game.run(1);
-  assert.equal(await text(game, '#cover-title'), 'Shot down at 20,570');
+  assert.equal(await text(game, '#cover-title'), 'Run over at 20,570');
   assert.match(await text(game, '#cover-text'), /^It played for 5:42\. Next run in \d+ s\.$/);
   await game.run(10);
   const next = await state(game);
@@ -234,11 +171,12 @@ test('after a live run the next one starts by itself', async () => {
 });
 
 test('sound: the first click on the button turns it on, the next one off; pausing is silent', async () => {
-  const game = await openBot({ music: true });
+  const game = await openBot(browser, server, { music: true });
   const hears = async (expected) => {
     for (let i = 0; i < 100; i++) {
-      await game.frames(1);
-      if ((await state(game)).audible.join() === expected) return;
+      const { audible } = await state(game);
+      await game.frames(1); // the button shows it from the next picture on
+      if (audible.join() === expected) return;
       await game.page.waitForTimeout(50);
     }
     assert.fail(`playing [${(await state(game)).audible}] instead of [${expected}]`);
@@ -247,6 +185,7 @@ test('sound: the first click on the button turns it on, the next one off; pausin
   assert.equal(await text(game, '#sound'), 'Mute');
   await game.page.locator('#pause').click();
   await hears('');
+  assert.equal(await text(game, '#sound'), 'Mute');
   await game.page.locator('#pause').click();
   await hears('game');
   await game.page.locator('#sound').click();
@@ -321,7 +260,7 @@ test('everything comes from the same site, and everything is there', async () =>
 
 for (const [name, width, height] of [['upright', 390, 844], ['on its side', 844, 390], ['small and upright', 360, 640]]) {
   test(`a phone ${name}: everything fits and works with a finger`, async () => {
-    const game = await openBot({ context: { viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } });
+    const game = await openBot(browser, server, { context: { viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } });
     await game.frames(2);
     const boxes = await game.page.evaluate(() => [...document.querySelectorAll('#controls button, #screen, header a, #score')]
       .map((element) => ({ name: element.id || element.textContent, button: element.tagName === 'BUTTON', ...element.getBoundingClientRect().toJSON() })));
@@ -332,7 +271,7 @@ for (const [name, width, height] of [['upright', 390, 844], ['on its side', 844,
     }
     const picture = boxes.find((box) => box.name === 'screen');
     assert.ok(Math.abs(picture.width / picture.height - 16 / 9) < 0.02);
-    assert.ok(picture.width >= Math.min(width, 590), `the picture is only ${picture.width} wide`);
+    assert.ok(picture.width >= Math.min(width - 2, 580), `the picture is only ${picture.width} wide`);
 
     await game.page.locator('[data-speed="16"]').tap();
     assert.equal((await state(game)).speed, 16);

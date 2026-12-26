@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "== Tests that need no build"
-node --test web/test/unit.test.mjs &
+node --test web/test/unit.test.mjs web/test/bot.unit.test.mjs &
 unit=$!
 
 echo "== Build"
@@ -15,11 +15,12 @@ rm -rf web/target
 mvn -q -B -f web/pom.xml package
 test -s web/target/pixel-starship/js/game.js
 test -s web/target/pixel-starship/index.html
+test -s web/target/pixel-starship/bot/js/game.js
 
 wait "$unit"
 
 echo "== Tests in Chromium"
 # At most three browsers at once: each draws in software and the real-time test needs room.
-node --test --test-concurrency=3 web/test/{play,keyboard,speed,shop,looks,site}.test.mjs
+node --test --test-concurrency=3 web/test/{play,keyboard,speed,shop,looks,site,bot,bot-runs}.test.mjs
 
 echo "== All passed"

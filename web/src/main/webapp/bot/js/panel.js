@@ -32,6 +32,9 @@ export class Panel {
     // The picture works like a video: a click pauses it and goes on again.
     $('screen').addEventListener('click', () => actions.pause());
     $('cover-button').addEventListener('click', () => actions.cover());
+    $('cover').addEventListener('click', (event) => {
+      if (event.target !== $('cover-button')) actions.pause();
+    });
     for (const speed of speeds) {
       const button = document.createElement('button');
       button.textContent = `${speed}\u00d7`;
