@@ -70,12 +70,14 @@ test('the footer has the existing bot page\'s buttons in the same places', async
 
 test('the upgrade row follows what the ship has, found and lost', async () => {
   const page = await open(browser, server.url, { clockwork: true });
-  const seen = await page.evaluate(async () => {
+  // The recorded run loses a shield at frame 549 and then finds something of nearly every kind.
+  const { seed, keys } = JSON.parse(readFileSync(`${PAGE}best-run.json`, 'utf8'));
+  const seen = await page.evaluate(async ({ seed, keys }) => {
     const { upgrades } = await import(new URL('pc-bot/js/panel.js', document.baseURI));
-    window.pcStarshipBot.begin({ seed: 11 });
+    window.pcStarshipBot.begin({ seed, keys });
     document.querySelector('[data-speed="4"]').click();
     const rows = [];
-    for (let i = 0; i < 4000 && !window.pcStarshipBot.state().over; i++) {
+    for (let i = 0; i < 2000 && !window.pcStarshipBot.state().over; i++) {
       window.runFrames(1);
       const { power, shield } = window.pcStarshipBot.state();
       const shown = [...document.querySelectorAll('#upgrades li')].map((item) => item.textContent);
@@ -86,7 +88,7 @@ test('the upgrade row follows what the ship has, found and lost', async () => {
       if (rows.at(-1)?.[0] !== shown.join()) rows.push([shown.join(), marks]);
     }
     return rows;
-  });
+  }, { seed, keys });
   assert.ok(Array.isArray(seen), seen);
   assert.ok(seen.some(([, marks]) => marks.includes('found')) && seen.some(([, marks]) => marks.includes('lost')), JSON.stringify(seen));
   assert.ok(new Set(seen.map(([row]) => row)).size > 4, JSON.stringify(seen));
@@ -202,6 +204,17 @@ test('a bot that fails while playing: a message, and it is not asked again', asy
   assert.equal(await page.locator('#cover').isVisible(), false);
   assert.ok((await state(page)).frames >= 4);
   await page.context().close();
+});
+
+test('the trained bot without its weights, or with others: the cover', async () => {
+  const weights = JSON.parse(readFileSync(`${PAGE}bots/trained.json`, 'utf8'));
+  for (const answer of [{ status: 404 }, { json: { ...weights, sizes: [196, 64, 64, 9] } }]) {
+    const page = await open(browser, server.url, { clockwork: true, files: { '**/bots/trained.json': answer } });
+    await page.evaluate(() => window.runFrames(5));
+    assert.ok(await page.locator('#cover').isVisible());
+    assert.equal(await text(page, '#cover-title'), 'The bot cannot play live.');
+    await page.context().close();
+  }
 });
 
 test('another bot takes over by its files alone', async () => {
