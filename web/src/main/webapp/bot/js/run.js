@@ -1,6 +1,7 @@
 // One run of the game with the bot, or a recording, at the controls.
 
-import { down, FRAMES, right, STAY } from './features.js';
+import { down, FRAMES, right, STAY } from './directions.js';
+import { Rhythm } from './rhythm.js';
 import { World } from './world.js';
 
 // The explosion, up to just before the game would show its own buttons and save the score.
@@ -22,6 +23,7 @@ export class BotKeys {
   #game;
   #policy;
   #world = new World();
+  #rhythm = new Rhythm(); // what it remembers of the looks before, for this run only
   #next = STAY;
   #frame = 0;
 
@@ -35,6 +37,8 @@ export class BotKeys {
     if (this.#frame++ % FRAMES === 0) {
       this.held = this.#next;
       this.#game.look(this.#world);
+      this.#world.score = this.#game.score();
+      this.#rhythm.see(this.#world);
       this.#next = this.#policy.choose(this.#world, this.held);
     }
     return [right(this.held), down(this.held), 0];
