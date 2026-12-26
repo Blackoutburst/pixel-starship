@@ -105,6 +105,24 @@
               <transformers><transformer>web.build.PlatformCalls</transformer></transformers>
             </configuration>
           </execution>
+          <!-- The game for the page where a bot plays: a program of its own, so the one above stays as it is. -->
+          <execution>
+            <id>bot-js</id>
+            <phase>process-classes</phase>
+            <goals><goal>compile</goal></goals>
+            <configuration>
+              <mainClass>web.BotMain</mainClass>
+              <targetDirectory>${site}/bot/js</targetDirectory>
+              <targetFileName>game.js</targetFileName>
+              <jsModuleType>ES2015</jsModuleType>
+              <minifying>true</minifying>
+              <optimizationLevel>ADVANCED</optimizationLevel>
+              <transformers>
+                <transformer>web.build.PlatformCalls</transformer>
+                <transformer>web.build.BotCalls</transformer>
+              </transformers>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
       <plugin>
