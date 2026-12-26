@@ -29,8 +29,8 @@ public final class Original {
     public static void main(String[] args) throws Exception {
         Path folder = Path.of("").toAbsolutePath();
         lines = Files.readAllLines(Path.of(args[0]));
-        // Sound and light effects off, Extra unlocked: the file as HighScore.java and EntityPlayer.save() know it.
-        Files.write(folder.resolve("HighScore"), List.of("0", "true", "0", "true", "true", "EN", "0"));
+        // Sound off, light effects off unless asked for, Extra unlocked: the file as HighScore.java and EntityPlayer.save() know it.
+        Files.write(folder.resolve("HighScore"), List.of("0", "true", "0", "true", "true", "EN", System.getProperty("light", "0")));
         long begin = System.nanoTime();
         Thread main = Thread.currentThread();
         Thread watch = new Thread(() -> watch(main));
@@ -104,7 +104,48 @@ public final class Original {
         }
     }
 
+    private static boolean wanted(int frame) {
+        return ("," + System.getProperty("shots", "") + ",").contains("," + frame + ",");
+    }
+
+    /** With -Dshots, only those frames are painted whole; of the others only one pixel, because software drawing is slow. Every call stays the same. */
+    private static void paint(boolean whole) {
+        if (System.getProperty("shots") == null) {
+            return;
+        }
+        org.lwjgl.opengl.GL11.glScissor(0, 0, 1, 1);
+        if (whole) {
+            org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+        } else {
+            org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+        }
+    }
+
+    /** For the comparison with the watch page: saves the finished picture of the frames in -Dshots=100,200 as files. Everything is drawn by now. */
+    private static void shot() {
+        if (!wanted(frames)) {
+            return;
+        }
+        int w = Display.getWidth();
+        int h = Display.getHeight();
+        java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(w * h * 4);
+        org.lwjgl.opengl.GL11.glReadPixels(0, 0, w, h, org.lwjgl.opengl.GL11.GL_RGBA, org.lwjgl.opengl.GL11.GL_UNSIGNED_BYTE, pixels);
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int at = ((h - 1 - y) * w + x) * 4;
+                image.setRGB(x, y, (pixels.get(at) & 255) << 16 | (pixels.get(at + 1) & 255) << 8 | pixels.get(at + 2) & 255);
+            }
+        }
+        try {
+            javax.imageio.ImageIO.write(image, "png", new java.io.File(System.getProperty("shotsTo", "."), frames + ".png"));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public static void frameDone() {
+        shot();
         String[] now = lines.get(++line).split(" ");
         String hash = Long.toHexString(Peek.hash());
         if (!now[1].equals(hash)) {
@@ -119,5 +160,6 @@ public final class Original {
         held = Integer.parseInt(lines.get(line + 1).split(" ")[0]);
         Peek.help(held);
         Clock.nanos += Clock.FRAME;
+        paint(wanted(frames));
     }
 }
