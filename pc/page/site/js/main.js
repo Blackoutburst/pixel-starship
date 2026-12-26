@@ -49,6 +49,7 @@ async function start() {
   let paused = false;
   let muted = false;
   let overFor = 0; // seconds since the run ended
+  let recordingMatches = false; // the recorded run ended as recorded
   let bot = null;
   let botError = null;
   let recording = null; // read when it is asked for
@@ -116,6 +117,7 @@ async function start() {
       return;
     }
     panel.how(live ? bot.how : 'The keys the bot pressed in its best run, pressed again in the same game.');
+    recordingMatches = false;
     panel.cover();
     note();
     updateSound();
@@ -208,21 +210,29 @@ async function start() {
     if (run.over) {
       // The original's picture goes on behind "Game Over".
       if (due) play(due, passed * SHARE);
+      best[live ? 'live' : 'recorded'] = Math.max(best[live ? 'live' : 'recorded'], run.finalScore); // as the original: the final score
       if (live) count(passed / 1000);
+      else if (recordingMatches) panel.cover(`Run over at ${scores()}`, 'The end of the recorded run.', 'Watch again', true);
     } else if (due) {
       measure(time, play(due * speed, passed * SHARE));
       const which = live ? 'live' : 'recorded';
-      best[which] = Math.max(best[which], run.score);
+      best[which] = Math.max(best[which], run.finalScore);
       if (run.over) end();
     }
     sound.effects(speed <= FASTEST_WITH_EFFECTS);
   }
 
+  // The score at the death, and the game's own when shots in the air went on hitting; one number when they are the same.
+  function scores() {
+    return run.finalScore === run.score ? number(run.score) : `${number(run.score)} (${number(run.finalScore)} with the last shots)`;
+  }
+
   function end() {
     updateSound();
     if (live) return;
-    if (run.score === recording.score && run.frames === recording.frames) {
-      panel.cover(`Run over at ${number(run.score)}`, 'The end of the recorded run.', 'Watch again', true);
+    recordingMatches = run.score === recording.score && run.frames === recording.frames;
+    if (recordingMatches) {
+      panel.cover(`Run over at ${scores()}`, 'The end of the recorded run.', 'Watch again', true);
     } else {
       panel.cover('The recording went wrong', `It ended at ${number(run.score)}, not ${number(recording.score)}.`, 'Try again', true);
     }
@@ -234,7 +244,7 @@ async function start() {
       begin();
       return;
     }
-    panel.cover(`Run over at ${number(run.score)}`,
+    panel.cover(`Run over at ${scores()}`,
       `It played for ${clock(run.frames)}. Next run in ${Math.ceil(NEXT_RUN_AFTER - overFor)} s.`, 'New run now', true);
   }
 
@@ -258,7 +268,7 @@ async function start() {
     game,
     screen,
     state: () => ({
-      live, speed, paused, muted, quads: screen.quads, playing: sound.running, frames: run?.frames, score: run?.score, shield: run?.shield,
+      live, speed, paused, muted, quads: screen.quads, playing: sound.running, frames: run?.frames, score: run?.score, finalScore: run?.finalScore, best: best[live ? 'live' : 'recorded'], shield: run?.shield,
       power: run?.power, held: run?.held, over: run?.over, hash: `${game.hashHigh()} ${game.hashLow()}`,
     }),
   };

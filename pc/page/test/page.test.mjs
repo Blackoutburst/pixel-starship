@@ -33,10 +33,36 @@ test('the bot plays at once, and a new run starts after a game over', async () =
   const { frames, over } = await state(page);
   assert.ok(over);
   assert.match(await text(page, '#cover-title'), /^Run over at/);
+  // The same number twice is not shown twice.
+  if ((await state(page)).finalScore === (await state(page)).score) assert.doesNotMatch(await text(page, '#cover-title'), /with the last shots/);
   await page.evaluate(() => window.runFrames(60 * 11));
   const next = await state(page);
   assert.equal(next.over, false);
   assert.ok(next.frames < frames && next.frames > 10);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('after the death, shots still in the air add points: the cover says both scores, the next high score is the final one', async () => {
+  const page = await open(browser, server.url, { clockwork: true });
+  const { seed, keys, score } = JSON.parse(readFileSync(`${PAGE}best-run.json`, 'utf8'));
+  await page.evaluate(({ seed, keys }) => window.pcStarshipBot.begin({ seed, keys }), { seed, keys });
+  await page.evaluate(() => {
+    for (let i = 0; i < 60000 && !window.pcStarshipBot.state().over; i++) window.runFrames(1, 4);
+    window.runFrames(1);
+  });
+  const first = await state(page);
+  assert.equal(first.score, score); // the recording is still checked against the score at the death
+  assert.match(await text(page, '#cover-title'), new RegExp(`^Run over at ${score.toLocaleString('en-US')}`));
+  // The game goes on behind the cover until the last shots have landed; the text follows.
+  await page.evaluate(() => window.runFrames(120));
+  const last = await state(page);
+  assert.equal(last.score, score);
+  assert.ok(last.finalScore > score, `${last.finalScore}`);
+  const [n, m] = [score, last.finalScore].map((value) => value.toLocaleString('en-US'));
+  assert.equal(await text(page, '#cover-title'), `Run over at ${n} (${m} with the last shots)`);
+  // The high score handed to the next run is the final one.
+  assert.equal(last.best, last.finalScore);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
