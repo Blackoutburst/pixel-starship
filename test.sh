@@ -19,8 +19,13 @@ test -s web/target/pixel-starship/bot/js/game.js
 
 wait "$unit"
 
+echo "== The recorded run of the bot page, whole, in Node"
+node --test web/test/bot-replay.test.mjs &
+replay=$!
+
 echo "== Tests in Chromium"
 # At most three browsers at once: each draws in software and the real-time test needs room.
 node --test --test-concurrency=3 web/test/{play,keyboard,speed,shop,looks,site,bot,bot-runs,bot-start}.test.mjs
+wait "$replay"
 
 echo "== All passed"

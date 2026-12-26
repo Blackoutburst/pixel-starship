@@ -1,5 +1,5 @@
-// The page where a bot plays the real game. Live: its network (bot.json) decides here, 10 times a second. Recorded: the
-// keys of its best run without upgrades (best-run.json) are pressed again.
+// The page where a bot plays the real game. Live: it decides here, 10 times a second, with its network (bot.json) and a
+// rule. Recorded: the keys of its best run (best-run.json) are pressed again.
 //
 // The player's saved coins, upgrades and high score belong to the normal page. This one never touches the browser's
 // storage: the game gets its files from the object `files` below, which is gone when the page is closed.
@@ -25,7 +25,9 @@ const NOT_NEEDED = new RegExp(`^h?(${[
 const SPEEDS = [1, 4, 16, 64];
 // Every upgrade of the shop at its highest level, and no looks bought; what the bot was trained with.
 const EVERY_UPGRADE = `10 10 1 2 1 1${' false'.repeat(23)}`;
-const FRESH = `1 0 0 0 0 0${' false'.repeat(23)}`;
+// The mean of 100 runs in training with every upgrade, seeds 1001 to 1100; the recording is the best of them.
+const USUAL = 930000;
+const RUNS = 100;
 // A run is quiet at first: the ship is still slow and no enemy has come. The bot plays that part at once, until the ship
 // flies at full speed and an enemy is on the screen, but not further than this, and not for longer: a slow device goes on
 // at normal speed from where it is.
@@ -70,7 +72,7 @@ function start() {
   let skippingFor = 0; // milliseconds
   let overFor = 0; // seconds since the run ended
   let policy;
-  let recording;
+  let recording; // read when it is asked for, so that a visit starts sooner
   let broken = null; // what is wrong with the live bot's or the recording's file
   const best = { live: 0, recorded: 0 };
   const ticks = new Ticks();
@@ -176,19 +178,20 @@ function start() {
     overFor = 0;
     lastSkipPicture = -Infinity; // the first frame of a run is always drawn
     ticks.pause();
-    broken = live ? policy.error : recording.error;
-    if (broken) {
+    broken = live ? policy.error : recording?.error;
+    if (broken || (!live && !recording)) {
       music.pause('game');
-      panel.source({ live, stat: live ? stat : FRESH });
+      panel.source({ live, stat: EVERY_UPGRADE });
       panel.note('');
-      fail(live ? 'The bot cannot play live.' : 'The recording cannot be played.', broken);
+      if (broken) fail(live ? 'The bot cannot play live.' : 'The recording cannot be played.', broken);
+      else loadRecording();
       return;
     }
     files.stat = live ? stat : recording.stat;
     files.score = `${live ? best.live : best.recorded} 0 0 0.0`;
     run = live ? new Run(game, seed, (g) => new BotKeys(g, policy.value))
-      : new Run(game, recording.seed, () => new RecordedKeys(recording.keys));
-    skipping = live && skip;
+      : new Run(game, recording.seed, (g) => new RecordedKeys(g, recording.choices));
+    skipping = skip;
     panel.source({ live, stat: files.stat });
     panel.cover();
     note();
@@ -197,7 +200,18 @@ function start() {
 
   function choose(value) {
     live = value;
+    if (recording?.error) recording = undefined; // try again
     begin();
+  }
+
+  let recordingAsked = false;
+  async function loadRecording() {
+    panel.cover('Loading the recording\u2026');
+    if (recordingAsked) return;
+    recordingAsked = true;
+    recording = await fetchJson('best-run.json').catch((error) => ({ error }));
+    recordingAsked = false;
+    if (!live) begin();
   }
 
   function pause(value) {
@@ -209,13 +223,13 @@ function start() {
   }
 
   function note(real = speed) {
-    if (!live) {
-      panel.note(`Its best of 100 runs without upgrades: ${number(recording.score)} points in ${clock(recording.score)}.`);
-    } else if (!skipping && real < speed * 0.8) {
+    if (!skipping && real < speed * 0.8) {
       panel.note(`This device manages about ${Math.max(1, Math.round(real))}\u00d7 right now.`);
-    } else {
-      panel.note(skipped ? `Every run is new. The first ${clock(skipped)} went by at high speed.` : 'Every run is new.');
+      return;
     }
+    const what = live ? `Every run is new. Usually it gets about ${number(USUAL)} points, in ${clock(USUAL)}.`
+      : `Its best of ${RUNS} runs: ${number(recording.score)} points in ${clock(recording.score)}.`;
+    panel.note(skipped ? `${what} The first ${clock(skipped)} went by at high speed.` : what);
   }
 
   // Plays this many ticks, or as many as fit into the milliseconds, and draws the last one.
@@ -332,9 +346,7 @@ function start() {
 
   return {
     async load() {
-      const [bot, best] = await Promise.allSettled([fetchJson('bot.json').then((file) => new Policy(file)), fetchJson('best-run.json')]);
-      policy = { value: bot.value, error: bot.reason };
-      recording = best.value ?? { error: best.reason };
+      policy = await fetchJson('bot.json').then((file) => ({ value: new Policy(file) })).catch((error) => ({ error }));
     },
   };
 }

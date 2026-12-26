@@ -50,32 +50,39 @@ export class BotKeys {
   }
 }
 
-// The keys of a recording: a list of right, down, half speed, number of frames.
+// The keys of a recording: one digit for each direction chosen, held for 6 frames. Where it was chosen several times in a
+// row, that number follows in letters, a for 0 to j for 9: "4bc1" is direction 4 twelve times and then direction 1.
 export class RecordedKeys {
   held = STAY;
 
-  #keys;
-  #part = 0;
-  #used = 0;
+  #game;
+  #choices;
+  #at = 0;
+  #left = 0; // frames until the next part
+  #frame = 0;
+  #world = new World();
 
-  constructor(keys) {
-    this.#keys = keys;
+  constructor(game, choices) {
+    this.#game = game;
+    this.#choices = choices;
   }
 
   read() {
-    if (this.#part < this.#keys.length && this.#used === this.#keys[this.#part][3]) {
-      this.#part++;
-      this.#used = 0;
-    }
-    if (this.#part >= this.#keys.length) return [0, 0, 0];
-    this.#used++;
-    const [toRight, toDown, slow] = this.#keys[this.#part];
-    this.held = (toRight + 1) * 3 + toDown + 1;
-    return [toRight, toDown, slow];
+    if (this.#frame++ % FRAMES === 0) this.#game.look(this.#world);
+    if (this.#left === 0) this.#next();
+    this.#left--;
+    return [right(this.held), down(this.held), 0];
+  }
+
+  #next() {
+    let times = 0;
+    this.held = this.#at < this.#choices.length ? Number(this.#choices[this.#at++]) : STAY;
+    for (; this.#choices[this.#at] >= 'a'; this.#at++) times = times * 10 + this.#choices.charCodeAt(this.#at) - 97;
+    this.#left = (times || 1) * FRAMES;
   }
 
   get meetsEnemy() {
-    return false;
+    return this.#world.enemies > 0;
   }
 }
 

@@ -278,6 +278,12 @@ button:focus-visible, a:focus-visible {
   font-size: 13px;
 }
 
+#how {
+  margin: 4px 0 0;
+  color: var(--quiet);
+  font-size: 13px;
+}
+
 /* A phone held upright: the picture on top, everything else below it at full width. */
 @media (max-width: 700px) and (orientation: portrait) {
   body {

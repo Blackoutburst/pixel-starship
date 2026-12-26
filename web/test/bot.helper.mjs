@@ -6,6 +6,16 @@ import { open } from './helper.mjs';
 
 export const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 export const RECORDING = json('../src/main/webapp/bot/best-run.json');
+// Whole runs of the same bot in training, on a fresh save because those are short enough for a browser test.
+export const FRESH = [1001, 1002, 1003].map((seed) => json(`data/training-run-fresh-${seed}.json`));
+
+// The page's recording is hours long. This gives the page a short one instead, before it asks for it.
+export const shortRecording = (game) => game.page.route('**/bot/best-run.json', (route) => route.fulfill({ json: FRESH[1] }));
+
+export async function showRecording(game) {
+  await game.page.locator('#recorded').click();
+  await game.page.waitForFunction(() => window.pixelStarshipBot.state().score, null, { polling: 20 });
+}
 
 export const openBot = (browser, server, options = {}) => open(browser, `${server.url}bot/`, { ready: 'pixelStarshipBot', ...options });
 export const state = (game) => game.page.evaluate(() => window.pixelStarshipBot.state());

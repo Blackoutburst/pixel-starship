@@ -89,6 +89,7 @@ export class Policy {
 export function worldOf(screen) {
   const world = new World();
   world.ship(screen.shipX, screen.shipY, screen.shield, screen.speed);
+  world.score = screen.score ?? 0;
   for (const hazard of screen.hazards) world.hazard(...hazard);
   screen.enemies.forEach(([x, y, type, next, beam, turn], i) => {
     world.enemy(x, y, type);

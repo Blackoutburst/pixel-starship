@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { openBot, playUntil, state } from './bot.helper.mjs';
+import { openBot, playUntil, shortRecording, showRecording, state } from './bot.helper.mjs';
 import { launch, serve, stat } from './helper.mjs';
 
 const MOST_WAIT = 2000; // milliseconds until the game is seen moving
@@ -173,7 +173,8 @@ for (const [name, date] of [['on a normal day', '2026-06-15T12:00:00'], ['on Hal
       };
     });
     await playUntil(game, ({ score, over }) => over || score > 9000);
-    await game.page.locator('#recorded').click();
+    await shortRecording(game);
+    await showRecording(game);
     await playUntil(game, ({ over }) => over); // with the explosion
     const { checked, missing } = await game.page.evaluate(() => ({ checked: window.checked, missing: window.missing }));
     assert.ok(checked > 10000, `only ${checked} corners`);

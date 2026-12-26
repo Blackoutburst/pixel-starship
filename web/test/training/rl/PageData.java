@@ -13,7 +13,8 @@ import java.util.zip.GZIPOutputStream;
  *   weights OLD.net NEW.net                  the same weights, marked as playing with the enemies' rhythm
  *   looks BOT.net RECORDING.json OUT.gz LOOKS FROM...   plays the recording and writes that many looks in a row from each of these scores on
  *                                            (a FROM below 0 counts back from the end of the run)
- *   run BOT.net SAVE SEED OUT.json           lets the bot play a whole run and writes its keys
+ *   run BOT.net SAVE SEED OUT.json           lets the bot play a whole run and writes its keys, as the page reads them (run.js)
+ *   recording RECORDING.json OUT.json        writes the keys of a recording of the training in that way
  */
 public final class PageData {
     private PageData() {
@@ -30,10 +31,48 @@ public final class PageData {
             env.reset(Long.parseLong(args[3]), Saves.named(args[2]), true);
             while (env.step(bot.choose(env.world, env.pending()))) {
             }
-            env.recording.write(Path.of(args[4]));
+            write(env.recording, Path.of(args[4]));
             System.out.println("seed " + args[3] + " score " + env.score());
+        } else if (args[0].equals("recording")) {
+            write(Recording.read(Path.of(args[1])), Path.of(args[2]));
         } else {
             looks(args);
+        }
+    }
+
+    /** One digit for each choice, then in letters (a is 0) how often it was made in a row, when that is more than once. */
+    private static void write(Recording recording, Path file) throws Exception {
+        StringBuilder choices = new StringBuilder();
+        int frames = 0;
+        int last = -1;
+        int times = 0;
+        for (int[] k : recording.keys) {
+            // Every sixth frame begins a choice. In the last one the run ends, which leaves an odd number of frames.
+            for (int i = 0; i < k[3]; i++) {
+                if (frames++ % Env.FRAMES != 0) {
+                    continue;
+                }
+                int choice = Env.action(k[0], k[1], k[2]) / 2;
+                if (choice != last) {
+                    put(choices, last, times);
+                    last = choice;
+                    times = 0;
+                }
+                times++;
+            }
+        }
+        put(choices, last, times);
+        Files.writeString(file, "{\"seed\":" + recording.seed + ",\"stat\":\"" + recording.stat + "\",\"score\":" + recording.score
+                + ",\"choices\":\"" + choices + "\"}\n");
+    }
+
+    private static void put(StringBuilder text, int choice, int times) {
+        if (times == 0) {
+            return;
+        }
+        text.append(choice);
+        if (times > 1) {
+            Integer.toString(times).chars().forEach(digit -> text.append((char) (digit - '0' + 'a')));
         }
     }
 
