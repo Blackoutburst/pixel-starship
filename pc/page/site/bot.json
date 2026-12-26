@@ -4,5 +4,9 @@
   "settings": null,
   "every": 4,
   "delay": 0,
-  "how": "It sees only what is on the screen. This is a simple bot written by hand; one that learned the game by playing it is being trained."
+  "how": "It sees only what is on the screen. This is a simple bot written by hand; one that learned the game by playing it is being trained.",
+  "usual": {
+    "score": 3300,
+    "frames": 7000
+  }
 }

@@ -1,10 +1,10 @@
 /* Only what the existing bot page's style sheet (bot/style.css) does not have. */
 
-/* The item pictures are 4x4 steps of a movement; this shows the first. */
+/* The item pictures are 4x4 steps of a movement, with much room around; this shows the middle of the first. */
 #upgrades .picture {
   width: 20px;
   height: 20px;
-  background-size: 400% 400%;
+  background: -6px -6px / 128px 128px;
   image-rendering: pixelated;
 }
 
@@ -42,5 +42,25 @@
 
   #cover.low #cover-button {
     min-height: 32px;
+  }
+}
+
+/* The smallest phones. */
+@media (max-width: 370px) {
+  #numbers {
+    gap: 6px;
+  }
+
+  output {
+    font-size: 16px;
+  }
+
+  #shield {
+    gap: 2px;
+    height: 22px;
+  }
+
+  #shield i {
+    width: 4px;
   }
 }

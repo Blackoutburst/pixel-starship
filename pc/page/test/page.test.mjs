@@ -140,13 +140,13 @@ test('phones: everything fits, no errors', async () => {
   for (const [name, viewport] of [['upright', { width: 390, height: 844 }], ['on its side', { width: 844, height: 390 }], ['small', { width: 320, height: 568 }]]) {
     const page = await open(browser, server.url, { clockwork: true, viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     await page.evaluate(() => window.runFrames(60));
-    const { wide, hidden } = await page.evaluate(() => ({
-      wide: document.documentElement.scrollWidth - innerWidth,
+    const { wide, hidden } = await page.evaluate((width) => ({
+      wide: document.documentElement.scrollWidth - width,
       hidden: [...document.querySelectorAll('button, #numbers output, #screen')].filter((element) => {
-        const { left, right, width } = element.getBoundingClientRect();
-        return element.id !== 'cover-button' && (width < 10 || left < 0 || right > innerWidth);
+        const { left, right, width: size } = element.getBoundingClientRect();
+        return element.id !== 'cover-button' && (size < 10 || left < 0 || right > innerWidth);
       }).map((element) => element.id || element.textContent),
-    }));
+    }), viewport.width);
     assert.ok(wide <= 0, `${name}: ${wide} pixels too wide`);
     assert.deepEqual(hidden, [], name);
     assert.deepEqual(page.errors, [], name);
