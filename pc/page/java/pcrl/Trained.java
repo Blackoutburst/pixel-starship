@@ -1,7 +1,7 @@
 package pcrl;
 
 /**
- * The trained bot on the page: the network of round 1 with the rule, played by the very classes it was tested with (../../../rl). Only the weights come
+ * The hand-written bot on the page (untrained.net+rule): a network whose weights are set by hand, with the look-ahead and the rule, played by the very classes it was tested with (../../../rl). Only the weights come
  * from outside. Lies in the package of the bot to reach its network; decides nothing itself.
  */
 public final class Trained {

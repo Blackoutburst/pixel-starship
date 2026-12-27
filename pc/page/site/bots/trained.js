@@ -1,4 +1,4 @@
-// The trained bot of ticket #10: the network of round 1 with the hand-written look-ahead and rule. What it sees, counts and chooses is its own Java code
+// The hand-written bot of tickets #10, #17 and #18 (untrained.net+rule): a network with weights set by hand, not trained, with a look-ahead and a rule. What it sees, counts and chooses is its own Java code
 // (../../../rl), compiled into game.wasm; it watches every frame there. This file gives it its weights and keeps its rhythm. See ../../README.md.
 
 import { DIRECTIONS, STAY } from '../../bot/js/directions.js';
