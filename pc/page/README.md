@@ -24,7 +24,7 @@ The rules are the classes of `../sim`, that is the untouched files of `../../leg
 | `java/org/lwjgl/opengl/GL11.java` | takes the OpenGL calls of the legacy code: position, turning, colour, blending, sharp or smoothed pixels |
 | `java/pc/ExtraGame.java` | one frame in the order of `legacy/Game/Update.java`, with the drawing |
 | `java/pc/page/Main.java` | what the page can call, and the light setting |
-| `../rl/`, `java/pcrl/Trained.java` | the bot's own Java files, and the door to them. `java/pcrl/Ppo.java` and `Improve.java` are empty stand-ins for training classes that `Bot` names in a branch the page never uses |
+| `../rl/`, `java/pcrl/Trained.java` | the bot's own Java files, and the door to them. `java/pcrl/Ppo.java` and `Improve.java` are empty stand-ins (see below) |
 | `java/Entity/Look.java` | what a bot may see |
 | `java/Game/` | pictures, letters, music and sound effects go to the page |
 | `build/FontPicture.java` | draws the letters of `legacy/res/font.ttf` as Slick does in the original |
@@ -103,11 +103,13 @@ Compared choice by choice to the death, without a difference (ticket #19): in Ch
 `java-runs.json` has seeds 1153, 1156, 1108, 8001 and 8003 played in Java by `pcrl.Choices` (`flown` is the direction in force at each choice). Seeds 1153, 1156 and 1108 are in #17's
 stored results (`results/round3/final/eval-round3-untrained-net-rule.csv`) and have the same score and frames there.
 
-**The recording** is seed 1153, the best of the 100 runs of #17 (seeds 1101 to 1200: 132485 points, 52150 frames; the mean of the 100 is 119471). It was played again with this page's bot
+**The recording** is seed 1153, the best of the 100 runs of #10, round 3 (seeds 1101 to 1200: 132485 points, 52150 frames; the mean of the 100 is 119471). It was played again with this page's bot
 (`node tools/runs.mjs 1153 1153 site/best-run.json`, then `about`, `runs`, `mean` and `meanFrames` set by hand from that file) and has the same score and frames.
 
 **A new recording:** `node tools/runs.mjs 100 130 site/best-run.json` plays seeds 100 to 130 with the bot in `bot.json` and keeps the best. The file has the
 seed, score, frames and `keys`: keys, for how many frames, keys, for how many frames, and so on.
+
+**The stand-ins:** `java/pcrl/Ppo.java` and `java/pcrl/Improve.java` are empty classes (every method throws). `Bot.NetBot` in `pc/rl/bot` names `Ppo` and `Improve` in its sampling branch (`sharp > 0`), which the page never runs, but it does not compile without them. They are not the real classes. If the real `Ppo` and `Improve` ever come into `pc/rl/bot`, the page build fails with "duplicate class": delete the two stand-ins then.
 
 ## Compared with the original
 

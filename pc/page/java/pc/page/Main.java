@@ -45,7 +45,7 @@ public final class Main {
     }
 
     /**
-     * One frame with these keys held. The bot's own RlGame plays it and watches it, as in its training: it has to see every frame, also those that
+     * One frame with these keys held. The bot's own RlGame plays it and watches it, as it does when the bot is tested: it has to see every frame, also those that
      * are not drawn. The frame itself is {@link ExtraGame#frame} of this folder.
      *
      * @return false once the ship is dead
