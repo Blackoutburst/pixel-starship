@@ -40,7 +40,7 @@
         <artifactId>maven-resources-plugin</artifactId>
         <version>3.3.1</version>
         <executions>
-          <!-- The rules, as compiled for the training. -->
+          <!-- The rules, as compiled for the bot's own code. -->
           <execution>
             <id>game</id>
             <phase>generate-resources</phase>

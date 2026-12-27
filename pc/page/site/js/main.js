@@ -1,4 +1,4 @@
-// The page where a bot plays Extra of Blackout's PC game. Live: the bot named in bot.json decides here. Recorded: the keys of its best run
+// The page where a bot plays Extra of Blackout's PC game. Live: the bot named in bot.json decides here. Recorded: the keys of its recorded run
 // (best-run.json) are pressed again. Nothing is stored in the browser, and there is no way to play it yourself.
 
 import { TICKS_PER_SECOND, Ticks } from '../../js/ticks.js';
@@ -116,7 +116,7 @@ async function start() {
       stop(error);
       return;
     }
-    panel.how(live ? bot.how : 'The keys the bot pressed in its best run, pressed again in the same game.');
+    panel.how(live ? bot.how : 'The keys the bot pressed in the recorded run, pressed again in the same game.');
     recordingMatches = false;
     panel.cover();
     note();

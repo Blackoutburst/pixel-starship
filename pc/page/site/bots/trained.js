@@ -16,7 +16,7 @@ export default function create({ input, frames, sizes, weights }, game) {
   numbers.forEach((value, place) => game.botWeight(place, value));
   let next = STAY;
   return {
-    // Asked every 6 frames (bot.json). What it chose the last time is held now, and what it chooses now the next time: so it learned the game.
+    // Asked every 6 frames (bot.json). What it chose the last time is held now, and what it chooses now the next time: so each choice starts to work 6 frames after it was made, and is held for 6 frames.
     choose() {
       const now = next;
       next = game.botChoose(now);

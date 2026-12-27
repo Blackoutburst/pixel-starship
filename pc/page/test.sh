@@ -8,7 +8,7 @@ javac -nowarn --release 17 -d ../target/test -cp ../target/classes $(find ../tes
 # The recorded run and a live one, played by the page's game file, are the same in the simulation, frame by frame.
 node tools/trace.mjs site/best-run.json ../target/best.txt
 java -XX:+UseSerialGC -cp ../target/classes:../target/test pc.Replay ../target/best.txt
-# The trained bot: the page's game file and Java, with every bit of the network's input.
+# The bot (file name trained.json): the page's game file and Java, with every bit of the network's input.
 rm -rf ../target/bot
 mkdir -p ../target/bot
 javac -nowarn --release 17 -d ../target/bot -cp ../target/classes $(find ../rl/bot ../rl/game java/pcrl/Ppo.java java/pcrl/Improve.java test/bot -name '*.java')
