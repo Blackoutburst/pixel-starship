@@ -1,4 +1,4 @@
-// A simple bot written by hand, for as long as there is no trained one. It tries each direction for a while in its head, counts what would hit the ship
+// A simple bot written by hand, for as long as there is no better one. It tries each direction for a while in its head, counts what would hit the ship
 // on the way, and takes the cheapest. It fires all the time. See ../../README.md for how a bot is put in.
 
 import { FIELDS, KEYS } from '../js/run.js';

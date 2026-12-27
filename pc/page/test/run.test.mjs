@@ -1,4 +1,4 @@
-// The trained bot plays in the page as in Java, at every speed, and the recording gives its score.
+// The bot plays in the page as in Java, at every speed, and the recording gives its score.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { launch, open, serve } from './helper.mjs';
 import { nodeGame, PAGE } from './node-game.mjs';
 import { difference, JAVA_RUNS, playInPage, theBot } from './same.mjs';
 
-const SEED = 1003;
+const SEED = 1153;
 const read = (name) => JSON.parse(readFileSync(`${PAGE}${name}`, 'utf8'));
 let server;
 let browser;
@@ -31,7 +31,7 @@ const toTheEnd = (page) => page.evaluate(async () => {
 
 // To frame 9000, far behind the giant ship's arrival. Whole runs take minutes: whole-runs.mjs.
 for (const speed of [1, 4, 16, 64]) {
-  test(`live at speed ${speed}: the trained bot makes the same choices as in Java`, async () => {
+  test(`live at speed ${speed}: the bot makes the same choices as in Java`, async () => {
     const run = await playInPage(browser, server.url, SEED, speed, 1500);
     assert.deepEqual(run.errors, []);
     assert.ok(run.directions.length >= 1500);
@@ -39,7 +39,7 @@ for (const speed of [1, 4, 16, 64]) {
   });
 }
 
-test('the trained bot stays and fires for 6 frames, then holds each choice for 6', async () => {
+test('the bot stays and fires for 6 frames, then holds each choice for 6', async () => {
   const { BotKeys, Run } = await import(`file://${PAGE}js/run.js`);
   const { game } = await nodeGame();
   const run = new Run(game, SEED, new BotKeys(game, await theBot()));

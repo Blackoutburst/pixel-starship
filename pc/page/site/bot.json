@@ -4,5 +4,5 @@
   "settings": "bots/trained.json",
   "every": 6,
   "delay": 0,
-  "how": "A trained network flies it, with a look-ahead and a rule written by hand. It sees only what is on the screen."
+  "how": "Its weights are set by hand, not trained. It looks ahead and follows a rule written by hand. Training was tried and did not beat it. It sees only what is on the screen."
 }

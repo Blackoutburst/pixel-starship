@@ -17,6 +17,37 @@ public interface Sim {
 
     boolean dead();
 
+    /** Only for {@link Deaths}: the whole game as it is now. Must be loaded before the game goes on; can be loaded any number of times. */
+    Object[] save();
+
+    void load(Object[] saved);
+
+    /** Loads it without what a player cannot know: things not yet in the picture are gone, the random numbers are others. */
+    void loadSeen(Object[] saved, long salt);
+
+    /** Training only: the whole game goes on from there, with everything in it, but the random numbers from then on are others. */
+    void loadOther(Object[] saved, long salt);
+
+    /** Only for {@link Shields}, to measure what shields are worth: the ship has this many from now on. */
+    void shield(int shields);
+
+    /**
+     * Only for {@link Shields}: counts from now on what takes and gives shields, or stops (null). Not part of a saved game. Hits by {@link Tally#HITS}; a
+     * row for each shield item that has left the picture.
+     */
+    void tally(Tally tally);
+
+    /** What {@link #tally} counts. */
+    final class Tally {
+        static final String[] HITS = {"machine_gun", "shotgun", "sniper", "beam", "rock"};
+        public final int[] hits = new int[HITS.length];
+        /** kind (7 shield, 8 gold, 9 ultimate), frame first seen, frames seen, frames in which it would have helped, ship's x and y and the item's y when first seen, 1 taken. */
+        public final java.util.List<int[]> items = new java.util.ArrayList<>();
+    }
+
+    /** Differs when anything in the run differs. */
+    long hash();
+
     /** After the death: one of {@link #CAUSES}. */
     int cause();
 

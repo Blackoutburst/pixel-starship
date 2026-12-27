@@ -7,7 +7,7 @@ package pcrl;
 public final class Env {
     public static final int FRAMES = 6;
     /** Keys of pc.Keys (Keyboard.java). */
-    private static final int[] KEYS = keys();
+    static final int[] KEYS = keys();
     public final Screen screen = new Screen();
     /** The keys of every frame, when asked for: one letter per choice, '0' + direction. */
     public StringBuilder recording;
@@ -43,6 +43,24 @@ public final class Env {
     public void late(int distance, int power, int shield, int score, boolean rare, java.util.Random random) {
         sim.late(distance, power, shield, score, rare, random);
         begin();
+    }
+
+    /** A moment of a real run: the game and the direction being flown. */
+    record Moment(Object[] game, int pending, int time, int distance, int power, int shield) {
+    }
+
+    /** Training only. The run goes on as if nothing had happened. */
+    Moment moment() {
+        Object[] game = sim.save();
+        sim.load(game);
+        return new Moment(game, pending, screen.time, (int) screen.distance, screen.power, screen.shield);
+    }
+
+    /** Training only: from this moment on, with other random numbers. */
+    void from(Moment m, long salt) {
+        sim.loadOther(m.game, salt);
+        begin();
+        pending = m.pending;
     }
 
     private void begin() {
