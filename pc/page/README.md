@@ -100,8 +100,8 @@ node test/same-input.mjs choices.txt 1153 whole     # plays on to the death afte
 Compared choice by choice to the death, without a difference (ticket #19): in Chromium seed 1153 (132485 points, 52150 frames) at 1x with every frame drawn, 1156 (132164) at 64x and
 8001 (115017, 50711 frames) at 16x; in Node 1153, 1156, 1108 (131485, 53466 frames), 8001 and 8003 (132580, 52774 frames), every bit of the input at every tenth choice included.
 
-`java-runs.json` has seeds 1153, 1156, 1108, 8001 and 8003 played in Java by `pcrl.Choices` (`flown` is the direction in force at each choice). Seeds 1153, 1156 and 1108 are in #17's
-stored results (`results/round3/final/eval-round3-untrained-net-rule.csv`) and have the same score and frames there.
+`java-runs.json` has seeds 1153, 1156, 1108, 8001 and 8003 played in Java by `pcrl.Choices` (`flown` is the direction in force at each choice). Seeds 1153, 1156 and 1108 are in #10, round 3's
+stored results (`pc/rl/results/round3/final/eval-round3-untrained-net-rule.csv`) and have the same score and frames there.
 
 **The recording** is seed 1153, the best of the 100 runs of #10, round 3 (seeds 1101 to 1200: 132485 points, 52150 frames; the mean of the 100 is 119471). It was played again with this page's bot
 (`node tools/runs.mjs 1153 1153 site/best-run.json`, then `about`, `runs`, `mean` and `meanFrames` set by hand from that file) and has the same score and frames.
