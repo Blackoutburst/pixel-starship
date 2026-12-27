@@ -91,8 +91,15 @@ public final class RlGame implements Sim {
     public boolean frame(int keys) {
         beforeX = EntityPlayer.xc;
         beforeY = EntityPlayer.yc;
+        Counting counting = Counting.ON.get(this);
+        if (counting != null) {
+            counting.before();
+        }
         boolean alive = ExtraGame.frame(keys);
         time++;
+        if (counting != null) {
+            counting.after(alive);
+        }
         watch();
         return alive;
     }
@@ -279,6 +286,131 @@ public final class RlGame implements Sim {
             s.itemY[i] = e.y;
             s.itemSize[i] = e.w;
         }
+    }
+
+    @Override
+    public Object[] save() {
+        return copy().save();
+    }
+
+    @Override
+    public void load(Object[] saved) {
+        copy().load(saved);
+    }
+
+    @Override
+    public void loadSeen(Object[] saved, long salt) {
+        copy().loadSeen(saved, salt);
+    }
+
+    @Override
+    public void loadOther(Object[] saved, long salt) {
+        copy().loadOther(saved, salt);
+    }
+
+    /** Not a field: the copy holds all fields of this class. */
+    private static final class Copies {
+        private static final java.util.WeakHashMap<RlGame, Copy> ALL = new java.util.WeakHashMap<>();
+    }
+
+    private Copy copy() {
+        return Copies.ALL.computeIfAbsent(this, Copy::new);
+    }
+
+    @Override
+    public void shield(int shields) {
+        EntityPlayer.shield = shields;
+    }
+
+    @Override
+    public void tally(Tally tally) {
+        if (tally == null) {
+            Counting.ON.remove(this);
+        } else {
+            Counting.ON.put(this, new Counting(this, tally));
+        }
+    }
+
+    /** For {@link #tally}. Not a field, as the copies above. Only reads. */
+    private static final class Counting {
+        private static final java.util.Map<RlGame, Counting> ON = new java.util.IdentityHashMap<>();
+        private final RlGame game;
+        private final Tally to;
+        private Projectile[] shots = new Projectile[0];
+        private int count;
+        private int shield;
+        private final float[] itemX = new float[50];
+        private final int[][] item = new int[50][];
+
+        Counting(RlGame game, Tally to) {
+            this.game = game;
+            this.to = to;
+        }
+
+        void before() {
+            shield = EntityPlayer.shield;
+            shots = ProjectilesManager.Eprojectiles.toArray(shots);
+            count = ProjectilesManager.Eprojectiles.size();
+            for (int i = 0; i < EntityManager.Items.size(); i++) {
+                itemX[i] = EntityManager.Items.get(i).x;
+            }
+        }
+
+        private boolean touched(Projectile p) {
+            return game.beforeX + 67.5f > p.x && game.beforeX + 22.5f < p.x + p.w && game.beforeY + 67.5f > p.y && game.beforeY + 22.5f < p.y + p.h;
+        }
+
+        void after(boolean alive) {
+            int hits = 0;
+            for (int i = 0; i < count; i++) {
+                Projectile p = shots[i];
+                if (p.remove && touched(p)) {
+                    // Lengths of the directions: MachineGunEnemy.java:138, ShotGunEnemy.java:142, SniperEnemy.java:141.
+                    double length = Math.hypot(p.direction.x, p.direction.y);
+                    to.hits[length < 1.6 ? 1 : length < 2.5 ? 0 : 2]++;
+                    hits++;
+                }
+            }
+            for (Projectile p : new Walk(ProjectilesManager.BSprojectiles)) {
+                if (touched(p)) {
+                    to.hits[3]++;
+                    hits++;
+                }
+            }
+            boolean taken = false;
+            float edge = -Camera.scrollX + WIDTH;
+            for (int i = 0; i < EntityManager.Items.size(); i++) {
+                Entity e = EntityManager.Items.get(i);
+                int kind = Peek.kind(e);
+                if (kind < 7 || kind > 9) {
+                    continue;
+                }
+                if (e.x != itemX[i]) {
+                    boolean got = e.initialX == itemX[i];
+                    taken |= got;
+                    if (item[i] != null) {
+                        item[i][7] = got ? 1 : 0;
+                        to.items.add(item[i]);
+                        item[i] = null;
+                    }
+                } else if (e.x < edge) {
+                    if (item[i] == null) {
+                        item[i] = new int[] {kind, game.time, 0, 0, (int) (EntityPlayer.xc + Camera.scrollX), (int) EntityPlayer.yc, (int) e.y, 0};
+                    }
+                    item[i][2]++;
+                    item[i][3] += EntityPlayer.shield < (kind == 7 ? 3 : kind == 8 ? 5 : 7) ? 1 : 0;
+                }
+            }
+            // What the shots and beams do not explain was a rock. (With an item in the same frame it cannot be told and is left out.)
+            if (!taken) {
+                to.hits[4] += Math.max(0, shield + (alive ? 0 : 1) - EntityPlayer.shield - hits);
+            }
+        }
+    }
+
+    @Override
+    public long hash() {
+        return Peek.hash();
     }
 
     @Override
