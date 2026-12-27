@@ -7,7 +7,7 @@ import { launch, open, serve } from './helper.mjs';
 import { nodeGame, PAGE } from './node-game.mjs';
 import { difference, JAVA_RUNS, playInPage, theBot } from './same.mjs';
 
-const SEED = 1003;
+const SEED = 1153;
 const read = (name) => JSON.parse(readFileSync(`${PAGE}${name}`, 'utf8'));
 let server;
 let browser;
