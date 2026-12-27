@@ -1,4 +1,4 @@
-// Whole runs of the trained bot in Chromium, compared with Java choice by choice. Takes some minutes for each.
+// Whole runs of the bot in Chromium, compared with Java choice by choice. Takes some minutes for each.
 //   node test/whole-runs.mjs 1153:1 1153:64 ...      seed:speed, seeds of java-runs.json
 
 import { launch, serve } from './helper.mjs';

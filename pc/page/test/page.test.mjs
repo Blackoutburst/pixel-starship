@@ -238,7 +238,7 @@ test('a bot that fails while playing: a message, and it is not asked again', asy
   await page.context().close();
 });
 
-test('the trained bot without its weights, or with others: the cover', async () => {
+test('the bot without its weights, or with others: the cover', async () => {
   const weights = JSON.parse(readFileSync(`${PAGE}bots/trained.json`, 'utf8'));
   for (const answer of [{ status: 404 }, { json: { ...weights, sizes: [196, 64, 64, 9] } }]) {
     const page = await open(browser, server.url, { clockwork: true, files: { '**/bots/trained.json': answer } });

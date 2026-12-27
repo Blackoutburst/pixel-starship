@@ -1,4 +1,4 @@
-// The trained bot in the page's game file makes the same choices as in Java, compared one by one, so a difference is found where it begins.
+// The bot in the page's game file makes the same choices as in Java, compared one by one, so a difference is found where it begins.
 
 import { readFileSync } from 'node:fs';
 import { open } from './helper.mjs';

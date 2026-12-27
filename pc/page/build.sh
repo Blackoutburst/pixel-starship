@@ -22,7 +22,7 @@ done
 rm -rf "$out"
 mkdir -p "$out/classes"
 # The rules are the very classes of the simulation. On top come a few stand-ins that draw and make sound instead of doing nothing, and the
-# legacy Quads.java, as it is, and the trained bot's own files (../rl).
+# legacy Quads.java, as it is, and the bot's own files (../rl).
 cp -r ../target/classes/. "$out/classes/"
 version=$(sed -n 's:.*<teavm.version>\(.*\)</teavm.version>.*:\1:p' pom.xml)
 mvn -q -B -f pom.xml dependency:copy-dependencies -DincludeScope=provided -DoutputDirectory="$PWD/$out/lib"

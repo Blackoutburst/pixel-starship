@@ -14,7 +14,7 @@ import org.teavm.jso.JSExport;
 import pc.ExtraGame;
 import pcrl.Trained;
 
-/** The bridge between the watch page and the game: the rules of ../sim, the trained bot of ../rl, and what the page asks for. */
+/** The bridge between the watch page and the game: the rules of ../sim, the bot of ../rl, and what the page asks for. */
 public final class Main {
     /** The game's own light settings that only use pictures: four pieces of light.png for each light, or ten large pictures of light2.png. */
     private static final int LOW = 1;
@@ -45,7 +45,7 @@ public final class Main {
     }
 
     /**
-     * One frame with these keys held. The trained bot's own RlGame plays it and watches it, as in its training: it has to see every frame, also those that
+     * One frame with these keys held. The bot's own RlGame plays it and watches it, as in its training: it has to see every frame, also those that
      * are not drawn. The frame itself is {@link ExtraGame#frame} of this folder.
      *
      * @return false once the ship is dead
@@ -56,7 +56,7 @@ public final class Main {
         return GAME.frame(keys);
     }
 
-    /** The trained bot, see {@link Trained}: first its weights, then a choice every 6 frames. */
+    /** The bot, see {@link Trained}: first its weights, then a choice every 6 frames. */
     @JSExport
     public static int botStart(int version, int inputs, int hidden, int frames) {
         return Trained.start(version, inputs, hidden, frames);

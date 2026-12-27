@@ -1,4 +1,4 @@
-// How long the trained bot needs late in a run, in Chromium. The recorded run is played again with its keys, without the bot, to shortly before its end;
+// How long the bot needs late in a run, in Chromium. The recorded run is played again with its keys, without the bot, to shortly before its end;
 // from there the bot chooses itself (and must choose what was recorded, so it is the real thing).
 //   node tools/late.mjs [first frame to measure]      about a minute, more on a busy computer
 // First each part alone, then the page as a visitor has it: real time, really painted, at 64x.

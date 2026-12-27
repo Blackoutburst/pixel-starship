@@ -3,7 +3,7 @@ package pcrl;
 import java.nio.file.Path;
 
 /**
- * Plays the trained bot in Java, with nothing of the page: its own Env and the game of ../../../sim. Prints one line per choice for ../../same.mjs: the
+ * Plays the bot in Java, with nothing of the page: its own Env and the game of ../../../sim. Prints one line per choice for ../../same.mjs: the
  * direction, and after every tenth choice also a hash of all bits of the network's input. The last line is "end score frames".
  *
  * <p>Choices trained.json seed [choices at most]
