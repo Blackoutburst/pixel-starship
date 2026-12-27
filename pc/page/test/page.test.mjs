@@ -5,6 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { launch, open, serve } from './helper.mjs';
 import { nodeGame, PAGE } from './node-game.mjs';
+import { JAVA_RUNS } from './same.mjs';
+const SEED_WITH_LOSS = 1156;
 
 let server;
 let browser;
@@ -96,14 +98,17 @@ test('the footer has the existing bot page\'s buttons in the same places', async
 
 test('the upgrade row follows what the ship has, found and lost', async () => {
   const page = await open(browser, server.url, { clockwork: true });
-  // The recorded run loses a shield at frame 549 and then finds something of nearly every kind.
-  const { seed, keys } = JSON.parse(readFileSync(`${PAGE}best-run.json`, 'utf8'));
+  // The recorded best loses nothing in its first 2000 frames, so this plays the Java run of seed SEED_WITH_LOSS (test/java-runs.json) as keys, until
+  // it has lost something and found things of several kinds.
+  const seed = SEED_WITH_LOSS;
+  const keys = [];
+  for (const d of JAVA_RUNS[seed].flown) keys.push(32 | [4, 0, 8][Math.floor(d / 3)] | [1, 0, 2][d % 3], 6);
   const seen = await page.evaluate(async ({ seed, keys }) => {
     const { upgrades } = await import(new URL('pc-bot/js/panel.js', document.baseURI));
     window.pcStarshipBot.begin({ seed, keys });
     document.querySelector('[data-speed="4"]').click();
     const rows = [];
-    for (let i = 0; i < 2000 && !window.pcStarshipBot.state().over; i++) {
+    for (let i = 0; i < 30000 && !window.pcStarshipBot.state().over; i++) {
       window.runFrames(1);
       const { power, shield } = window.pcStarshipBot.state();
       const shown = [...document.querySelectorAll('#upgrades li')].map((item) => item.textContent);
@@ -112,6 +117,7 @@ test('the upgrade row follows what the ship has, found and lost', async () => {
       if (shown.join() !== wanted.join()) return `${shown} instead of ${wanted}`;
       const marks = [...document.querySelectorAll('#upgrades li')].map((item) => item.className).join();
       if (rows.at(-1)?.[0] !== shown.join()) rows.push([shown.join(), marks]);
+      if (rows.some(([, m]) => m.includes('lost')) && rows.some(([, m]) => m.includes('found')) && new Set(rows.map(([row]) => row)).size > 4) break;
     }
     return rows;
   }, { seed, keys });
